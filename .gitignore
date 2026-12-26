@@ -10,3 +10,5 @@
 /.private-demo
 /pairings.html
 __pycache__/
+/result
+/result-*
