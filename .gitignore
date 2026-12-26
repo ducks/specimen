@@ -8,3 +8,4 @@
 *.woff*
 !fixtures/v1/*.ttf
 /.private-demo
+__pycache__/

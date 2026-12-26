@@ -42,3 +42,4 @@ textarea{font-size:1.4rem;resize:vertical}
 .guide pre{padding:1rem;white-space:pre-wrap;background:#1c1e1c;border:1px solid var(--line);border-radius:5px}
 .guide code{color:var(--lime)}
 .guide .row{border-bottom:1px solid var(--line);padding:.75rem 0;gap:.5rem}
+#playground{display:grid;gap:1rem}#request{font:1rem/1.4 monospace}#result{margin-top:1rem}

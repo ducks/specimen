@@ -5,7 +5,7 @@ use crate::{
 use maud::{DOCTYPE, Markup, html};
 fn frame(c: &Config, title: &str, body: Markup) -> String {
     html!{(DOCTYPE)html lang="en"{head{meta charset="utf-8";meta name="viewport" content="width=device-width,initial-scale=1";title{(title)" — "(c.name)}link rel="stylesheet" href="/style.css";script defer src="/app.js"{}}
-body{header{a.brand href="/"{i{"///"}" Specimen"}nav{a href="/"{"Catalog"}a href="/compare"{"Compare"}a href="/docs"{"Docs"}a.external href=(c.website){(c.name)" ↗"}}}
+body{header{a.brand href="/"{i{"///"}" Specimen"}nav{a href="/"{"Catalog"}a href="/compare"{"Compare"}a href="/docs"{"Docs"}a href="/spec"{"Protocol"}a.external href=(c.website){(c.name)" ↗"}}}
 main{(body)}
 footer{span{"Evaluation only · Preview access grants no usage rights."}a href="/.well-known/specimen.json"{"Protocol "(VERSION)" ↗"}}}}}.into_string()
 }
@@ -123,6 +123,39 @@ pub fn docs(c: &Config, cat: &Catalog) -> String {
                 }
                 h2 { "JSON schemas" }
                 div.links { @for name in ["Family","Preview","Proof","Limits"] { a href=(format!("/schemas/{name}.json")) { (name) " ↗" } } }
+            }
+        },
+    )
+}
+
+pub fn spec(c: &Config, cat: &Catalog) -> String {
+    frame(
+        c,
+        "Protocol",
+        html! {
+            div.kicker{"Draft / "(VERSION)}
+            h1{"Specimen protocol"}
+            section.guide{
+                p{"Discover a foundry, choose a family and style, then send sample text in a JSON POST. The response points to a temporary PNG. Keep the proof URL private."}
+                div.links{a href="/spec.md"{"Read the draft"}a href="/schemas/openapi.yaml"{"OpenAPI"}a href="/docs"{"API guide and schemas"}}
+                h2{"Try a request"}
+                form #playground method="post" action="/v1/previews"{
+                    label{"Endpoint" select #endpoint{option value="capabilities"{"GET /v1/capabilities"}option value="families"{"GET /v1/families"}option value="previews"{"POST /v1/previews"}}}
+                    div #payload hidden{
+                        label{"Start with a public face" select #example{
+                            @for (f,_) in cat.values().filter(|(f,_)|f.access==Access::Public){
+                                @for s in &f.styles{option value=(format!("{}/{}",f.id,s.id)){(f.name)" · "(s.name)}}
+                            }
+                        }}
+                        label{"Edit JSON" textarea #request rows="7" spellcheck="false"{}}
+                    }
+                    button{"Send request"}
+                }
+                div #result role="status"{}
+                pre{code #response{"Ready"}}
+                h2{"Build a client"}
+                p{"Use the Python or TypeScript client, check another implementation or install the type-specimen element."}
+                div.links{@for name in ["specimen.py","specimen.ts","conformance.py","type-specimen.js"]{a href=(format!("/clients/{name}")) download=(name){(name)" ↓"}}}
             }
         },
     )

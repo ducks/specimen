@@ -2,6 +2,8 @@
 
 A foundry can publish a searchable type catalog and let a designer compare custom text without sending font files to the browser. Each installation controls metadata, private files, rendering and links to its own licensing flow. This repository proposes protocol 20261226 and implements it on Linux.
 
+See docs/clients.md for /spec, client examples, the web component and conformance checks.
+
 ## Run a foundry
 
 Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux seccomp and mounted procfs. The optional development shell is available with `nix develop path:.`. From the repository root run

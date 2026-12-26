@@ -3,6 +3,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake build-ess
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY src src
+COPY clients clients
+COPY docs/protocol/20261226.md docs/protocol/
 COPY web web
 COPY schemas/openapi.yaml schemas/
 COPY examples/foundry.toml examples/

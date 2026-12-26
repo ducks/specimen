@@ -211,3 +211,14 @@ with serve():
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         times=sorted(pool.map(measure,range(20)))
     print(f'20 POSTs, concurrency 2, 1000x300: {20/(time.monotonic()-start):.2f} proofs/s, median {statistics.median(times):.1f} ms, p95 {times[18]:.1f} ms')
+
+base='embed_origins=["https://shop.example"]\n'+base
+with serve():
+    assert b'playground' in req('/spec') and b'20261226' in req('/spec.md')
+    sp.run(['python3','clients/conformance.py',origin],check=True)
+    headers={'Origin':'https://shop.example'}
+    post(headers=headers)
+    post(headers=headers,key='invalid',status=403)
+    req('/v1/families',headers=headers,status=403)
+    with urllib.request.urlopen(urllib.request.Request(origin+'/v1/previews',method='OPTIONS',headers=headers)) as r:
+        assert r.status==204 and r.headers['Access-Control-Allow-Origin']==headers['Origin']
