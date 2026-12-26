@@ -17,6 +17,7 @@ use subtle::ConstantTimeEq;
 pub struct Config {
     pub origin: String,
     pub listen: std::net::SocketAddr,
+    pub trusted_proxy: Option<std::net::IpAddr>,
     pub name: String,
     pub website: String,
     pub storage: PathBuf,
@@ -88,7 +89,14 @@ impl Config {
                     .iter()
                     .all(|k| matches!(k.as_str(), "liga" | "kern"))
                 && (1..=16).contains(&l.jobs)
-                && (1..=10000).contains(&l.per_minute)
+                && [
+                    l.per_minute,
+                    l.key_per_minute,
+                    l.global_per_minute,
+                    l.reads_per_minute
+                ]
+                .into_iter()
+                .all(|n| (1..=10000).contains(&n))
                 && (1..=5000).contains(&l.timeout_ms)
                 && (1..=600).contains(&l.ttl_seconds)
                 && (1024..=536870912).contains(&l.cache_bytes)

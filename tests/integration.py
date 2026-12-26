@@ -41,6 +41,8 @@ def req(path, body=None,status=200,key=None,headers=None):
     except urllib.error.HTTPError as e:
         r=e
     data=r.read()
+    if r.status==429:
+        assert r.headers['Retry-After']==('1' if b'"busy"' in data else '60')
     assert r.status==status,(path,r.status,data[:150])
     assert 'no-store' in r.headers['Cache-Control']
     assert not data.startswith((b'OTTO',b'wOFF',b'wOF2',b'\0\1\0\0'))
@@ -53,8 +55,8 @@ def post(d=preview,status=201,**kw):
     return req('/v1/previews',d,status,**kw)
 
 @contextlib.contextmanager
-def serve(**settings):
-    data=base
+def serve(proxy=None,**settings):
+    data=base if not proxy else f'trusted_proxy="{proxy}"\n'+base
     for k,v in settings.items():
         data='\n'.join(f'{k}={v}' if line.startswith(k+'=') else line for line in data.splitlines())
     cfg.write_text(data)
@@ -155,6 +157,40 @@ with serve(ttl_seconds=1,per_minute=1):
     post(status=429)
     time.sleep(1.05)
     req('/v1/previews/'+pid,status=404)
+alice={'X-Specimen-Client-IP':'192.0.2.1'}
+bob={'X-Specimen-Client-IP':'192.0.2.2'}
+with serve(per_minute=1):
+    post(headers=alice)
+    post(headers=bob,status=429)
+with serve(proxy='127.0.0.1',per_minute=1,reads_per_minute=2):
+    req('/.well-known/specimen.json',headers=alice)
+    req('/v1/families',headers=alice)
+    req('/v1/families/sans',headers=alice,status=429)
+    req('/v1/families/sans',headers=bob)
+    first=post(headers=alice)
+    post(headers={**alice,'X-Forwarded-For':'192.0.2.3'},status=429)
+    post(headers=bob)
+    assert req('/v1/previews/'+first['preview_id'],headers=alice)
+    assert req('/readyz',headers=alice)['ok']
+key=cli('issue','sans')
+with serve(proxy='127.0.0.1',per_minute=1,key_per_minute=2):
+    post(headers=alice)
+    post(key=key,headers=alice)
+    post(key=key,headers=alice)
+    post(key=key,headers=bob,status=429)
+    post(headers=bob)
+with serve(proxy='127.0.0.1',global_per_minute=2):
+    post(key='invalid',headers=alice,status=401)
+    post(headers=alice)
+    post(key=key,headers=bob)
+    post(headers=bob,status=429)
+    post(key=key,headers=alice,status=429)
+    assert req('/v1/families',headers=bob)
+with serve(per_minute=1,key_per_minute=1):
+    post(key='bad',status=401)
+    post(b'bad',status=400)
+    post(status=429)
+print('trusted proxy, per-IP, read, keyed, invalid attempt and global quotas passed')
 with serve(timeout_ms=1):
     post(status=504)
 with serve(jobs=1):

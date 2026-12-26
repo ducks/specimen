@@ -2,7 +2,7 @@
 resolver="3"
 [package]
 name="specimen"
-version="20261226.0.0"
+version="20261226.0.1"
 edition="2024"
 license="MIT"
 [dependencies]

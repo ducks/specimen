@@ -5,6 +5,10 @@ async function api(path, body) {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
   });
   const data = await res.json();
+  if (res.status === 429) {
+    const reason = data.error.code === 'busy' ? 'Renderer busy' : 'Rate limit reached';
+    throw Error(reason + '. Try again in ' + res.headers.get('Retry-After') + 's.');
+  }
   if (!res.ok) throw Error(data.error.code.replaceAll('_',' '));
   return data.data;
 }

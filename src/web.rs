@@ -112,6 +112,11 @@ pub fn docs(c: &Config, cat: &Catalog) -> String {
                     p { "This catalog has no anonymous previews. Authenticated families require a scoped bearer key." }
                 }
                 p { "Open data.url from the response to retrieve the PNG. Keep this link private. It expires after " (c.limits.ttl_seconds) " seconds and may be evicted earlier." }
+                h2 { "Rate limits" }
+                p { "Per minute, this foundry allows " (c.limits.per_minute) " anonymous renders per IP, "
+                    (c.limits.key_per_minute) " renders per valid key and " (c.limits.global_per_minute)
+                    " renders in total. Catalog and discovery reads share a separate limit of "
+                    (c.limits.reads_per_minute) " per IP. On HTTP 429, wait the number of seconds in Retry-After." }
                 h2 { "Endpoints" }
                 @for (path,desc) in [("/v1/foundry","Foundry identity"),("/v1/capabilities","Limits and features"),("/v1/families","Search and filter families"),("/v1/families/{family_id}","Family details"),("/v1/families/{family_id}/styles","Available styles"),("/v1/previews","Create a proof"),("/v1/previews/{preview_id}","Retrieve a PNG")] {
                     div.row { code { @if path=="/v1/previews" {"POST "} @else {"GET "} (path) } span { (desc) } }
