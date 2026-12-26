@@ -2,10 +2,17 @@ class TypeSpecimen extends HTMLElement {
   static observedAttributes=['foundry','family','style','size','text']
   #controller
   #url
-  connectedCallback(){ this.#refresh() }
-  attributeChangedCallback(){ if(this.isConnected) this.#refresh() }
+  #queued=false
+  #schedule(){
+    if(this.#queued)return
+    this.#queued=true
+    queueMicrotask(()=>{this.#queued=false; if(this.isConnected)this.#refresh()})
+  }
+  connectedCallback(){ this.#schedule() }
+  attributeChangedCallback(){ if(this.isConnected && this.#controller) this.#schedule() }
   disconnectedCallback(){
     this.#controller?.abort()
+    this.#controller=undefined
     if(this.#url) URL.revokeObjectURL(this.#url)
   }
   async #refresh(){
