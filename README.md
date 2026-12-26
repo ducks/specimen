@@ -9,7 +9,28 @@ See docs/clients.md for /spec, client examples, the web component and conformanc
 
 ## Run a foundry
 
-Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux seccomp and mounted procfs. The optional development shell is available with `nix develop path:.`. From the repository root run
+### Nix
+
+On x86_64-linux or aarch64-linux with flakes enabled, run these commands in the checkout.
+
+```sh
+nix build
+./result/bin/specimen --version
+nix run . -- --help
+```
+
+To run the demo, seed the local catalog once and start the server.
+
+```sh
+BIN=./result/bin/specimen sh examples/seed.sh
+nix run . -- --config .private-demo/specimen.toml serve
+```
+
+The flake locks nixpkgs in flake.lock. Other Nix projects can use `pkgs.callPackage ./package.nix { }` with their own package set. Use a Git checkout or a clean source archive so private data stays out of the Nix store.
+
+### Cargo
+
+Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux seccomp and mounted procfs. The optional development shell is available with `nix develop`. From the repository root run
 
 ```sh
 make dev
