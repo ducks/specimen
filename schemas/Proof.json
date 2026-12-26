@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proof",
+  "type": "object",
+  "properties": {
+    "attribution": {
+      "type": "string"
+    },
+    "axes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "format": "float"
+      }
+    },
+    "expires_at": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "family_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "height_px": {
+      "type": "integer",
+      "format": "uint32",
+      "maximum": 2048,
+      "minimum": 48
+    },
+    "media_type": {
+      "type": "string"
+    },
+    "preview_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "style_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "url": {
+      "type": "string"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "width_px": {
+      "type": "integer",
+      "format": "uint32",
+      "maximum": 4096,
+      "minimum": 64
+    }
+  },
+  "required": [
+    "preview_id",
+    "url",
+    "width_px",
+    "height_px",
+    "media_type",
+    "family_id",
+    "style_id",
+    "revision",
+    "axes",
+    "warnings",
+    "attribution",
+    "expires_at"
+  ]
+}

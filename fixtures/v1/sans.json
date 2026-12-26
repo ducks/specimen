@@ -1,0 +1,46 @@
+{
+  "id": "sans",
+  "name": "DejaVu Sans",
+  "classification": "Sans serif",
+  "description": "Open forms, generous spacing and broad script coverage for everyday reading.",
+  "tags": [
+    "text",
+    "sans serif"
+  ],
+  "credits": [
+    "DejaVu project contributors",
+    "Bitstream Vera"
+  ],
+  "provenance": "https://dejavu-fonts.github.io/",
+  "scripts": [
+    "Latn",
+    "Grek",
+    "Cyrl",
+    "Arab"
+  ],
+  "languages": [
+    "en",
+    "fr",
+    "el",
+    "ru",
+    "ar"
+  ],
+  "coverage": "Selected scripts, not exhaustive",
+  "license": "Bitstream Vera and Arev terms, DejaVu changes public domain",
+  "license_url": "https://dejavu-fonts.github.io/License.html",
+  "specimen_url": "https://dejavu-fonts.github.io/",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "version": "2.37"
+    },
+    {
+      "id": "bold",
+      "name": "Bold",
+      "version": "2.37"
+    }
+  ]
+}

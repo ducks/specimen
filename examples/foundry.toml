@@ -1,0 +1,20 @@
+origin="http://127.0.0.1:47391"
+listen="127.0.0.1:47391"
+name="DejaVu Fonts"
+website="https://dejavu-fonts.github.io/"
+storage=".private"
+[limits]
+characters=180
+distinct=70
+size=144
+width=1600
+height=800
+pixels=1000000
+features=["kern","liga"]
+per_minute=45
+jobs=3
+timeout_ms=3000
+ttl_seconds=90
+cache_bytes=16777216
+warnings=true
+watermark=""
