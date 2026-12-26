@@ -8,13 +8,13 @@ use axum::{
     Json, Router,
     body::{Bytes, to_bytes},
     extract::{ConnectInfo, Request, State},
-    http::{HeaderValue, Method, StatusCode, header},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde_json::{Value, json};
 use std::{
     collections::{HashMap, VecDeque},
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     sync::{Arc, Mutex},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -26,10 +26,38 @@ struct Entry {
     expiry: Instant,
     png: Bytes,
 }
+// Trust a single address supplied by an explicitly configured immediate proxy.
+// X-Forwarded-For and Forwarded may contain caller-provided entries.
+fn client_ip(peer: IpAddr, proxy: Option<IpAddr>, headers: &HeaderMap) -> IpAddr {
+    let peer = peer.to_canonical();
+    if proxy.map(|ip| ip.to_canonical()) != Some(peer) {
+        return peer;
+    }
+    let mut ips = headers.get_all("x-specimen-client-ip").iter();
+    match (ips.next(), ips.next()) {
+        (Some(value), None) => value
+            .to_str()
+            .ok()
+            .and_then(|s| s.parse::<IpAddr>().ok())
+            .map(|ip| ip.to_canonical())
+            .unwrap_or(peer),
+        _ => peer,
+    }
+}
+
+#[derive(Hash, Eq, PartialEq)]
+enum Bucket {
+    Read(IpAddr),
+    Attempt(IpAddr),
+    Anonymous(IpAddr),
+    Key(String),
+}
+
 #[derive(Default)]
 struct Guard {
     proofs: VecDeque<Entry>,
-    rates: HashMap<String, (Instant, u32)>,
+    rates: HashMap<Bucket, (Instant, u32)>,
+    renders: VecDeque<Instant>,
 }
 impl Guard {
     fn cleanup(&mut self) {
@@ -37,18 +65,39 @@ impl Guard {
         self.proofs.retain(|e| e.expiry > now);
         self.rates.retain(|_, (time, _)| *time > now);
     }
-    fn count(&mut self, k: String, max: u32) -> Result<(), Error> {
+    fn count(&mut self, k: Bucket, max: u32) -> Result<(), Error> {
         if self.rates.len() >= 8192 && !self.rates.contains_key(&k) {
             return Err((429, "rate_limit"));
         }
-        let (_, used) = self
+        let now = Instant::now();
+        let (expiry, used) = self
             .rates
             .entry(k)
-            .or_insert((Instant::now() + Duration::from_secs(60), 0));
+            .or_insert((now + Duration::from_secs(60), 0));
+        if *expiry <= now {
+            *expiry = now + Duration::from_secs(60);
+            *used = 0;
+        }
         if *used >= max {
             return Err((429, "rate_limit"));
         }
         *used += 1;
+        Ok(())
+    }
+
+    fn admit_render(&mut self, ip: IpAddr, key: Option<String>, l: &Limits) -> Result<(), Error> {
+        let now = Instant::now();
+        while self.renders.front().is_some_and(|expiry| *expiry <= now) {
+            self.renders.pop_front();
+        }
+        if self.renders.len() >= l.global_per_minute as usize {
+            return Err((429, "rate_limit"));
+        }
+        match key {
+            Some(id) => self.count(Bucket::Key(id), l.key_per_minute)?,
+            None => self.count(Bucket::Anonymous(ip), l.per_minute)?,
+        }
+        self.renders.push_back(now + Duration::from_secs(60));
         Ok(())
     }
 }
@@ -82,11 +131,18 @@ pub async fn serve(c: Config) -> anyhow::Result<()> {
     Ok(())
 }
 fn error((status, code): Error) -> Response {
-    (
+    let mut response = (
         StatusCode::from_u16(status).unwrap(),
         Json(json!({"error":{"code":code}})),
     )
-        .into_response()
+        .into_response();
+    if status == 429 {
+        response.headers_mut().insert(
+            header::RETRY_AFTER,
+            HeaderValue::from_static(if code == "busy" { "1" } else { "60" }),
+        );
+    }
+    response
 }
 async fn handle(
     State(a): State<Arc<App>>,
@@ -134,11 +190,25 @@ async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request) -> Reply {
     {
         return Err((403, "origin_denied"));
     }
+    let ip = client_ip(peer.ip(), c.trusted_proxy, headers);
     if req.method() == Method::POST && path == "/v1/previews" {
-        return preview(&a, peer, req).await;
+        // Bound body parsing and key checks even for invalid requests.
+        a.guard.lock().unwrap().count(
+            Bucket::Attempt(ip),
+            c.limits.per_minute + c.limits.key_per_minute,
+        )?;
+        return preview(&a, ip, req).await;
     }
     if req.method() != Method::GET {
         return Err((405, "method_not_allowed"));
+    }
+    if !matches!(path, "/healthz" | "/readyz" | "/app.js" | "/style.css")
+        && !path.starts_with("/v1/previews/")
+    {
+        a.guard
+            .lock()
+            .unwrap()
+            .count(Bucket::Read(ip), c.limits.reads_per_minute)?;
     }
     let foundry = json!({"id":c.origin,"name":c.name,"website":c.website});
     let caps = json!({"limits":c.limits,"formats":["png"],"directions":["ltr","rtl"],"align":["left","center","right"],"axes":[],"authentication":"Bearer per family","modes":["raster"],"fallback":false});
@@ -155,9 +225,16 @@ async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request) -> Reply {
         ["", "v1", "families", k] => ok(json!(family(k)?)),
         ["", "v1", "families", k, "styles"] => ok(json!(family(k)?.styles)),
         ["", "v1", "previews", key] => {
-            let mut guard = a.guard.lock().unwrap();
-            guard.cleanup();
-            let e = guard.proofs.iter().find(|e| e.key == *key).ok_or(UNKNOWN)?;
+            if key.len() != 64 {
+                return Err(UNKNOWN);
+            }
+            let guard = a.guard.lock().unwrap();
+            let now = Instant::now();
+            let e = guard
+                .proofs
+                .iter()
+                .find(|e| e.key == *key && e.expiry > now)
+                .ok_or(UNKNOWN)?;
             asset("image/png", e.png.clone())
         }
         ["", ""] => Ok(axum::response::Html(web::page(c, &a.cat, None)).into_response()),
@@ -252,7 +329,7 @@ fn cursor_for(k: &str) -> String {
     format!("{:x}", Sha256::digest(k.as_bytes()))[..24].into()
 }
 
-async fn preview(a: &App, peer: SocketAddr, req: Request) -> Reply {
+async fn preview(a: &App, ip: IpAddr, req: Request) -> Reply {
     let l = &a.c.limits;
     if req.uri().query().is_some() {
         return Err((400, "invalid_query"));
@@ -281,11 +358,6 @@ async fn preview(a: &App, peer: SocketAddr, req: Request) -> Reply {
         .position(|s| s.id == p.style_id)
         .ok_or(UNKNOWN)?]
     .clone();
-    {
-        let mut g = a.guard.lock().unwrap();
-        g.cleanup();
-        g.count(peer.ip().to_string(), l.per_minute)?;
-    }
     let _permit = a.slots.try_acquire().map_err(|_| (429, "busy"))?;
     let scope = if let Some(h) = parts.headers.get(header::AUTHORIZATION) {
         let secret = h
@@ -308,12 +380,7 @@ async fn preview(a: &App, peer: SocketAddr, req: Request) -> Reply {
     } else {
         None
     };
-    if let Some(k) = scope {
-        a.guard
-            .lock()
-            .unwrap()
-            .count(format!("key-{k}"), l.per_minute)?;
-    }
+    a.guard.lock().unwrap().admit_render(ip, scope, l)?;
     let c = a.c.clone();
     let font = tokio::task::spawn_blocking(move || c.font(&file))
         .await
@@ -365,4 +432,45 @@ async fn preview(a: &App, peer: SocketAddr, req: Request) -> Reply {
         expires_at: (SystemTime::now().duration_since(UNIX_EPOCH).unwrap() + ttl).as_secs(),
     };
     Ok((StatusCode::CREATED, Json(json!({"data":proof}))).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn proxy_header_must_be_unambiguous_and_from_the_configured_peer() {
+        let peer = "127.0.0.1".parse().unwrap();
+        let other = "192.0.2.1".parse().unwrap();
+        let mut h = HeaderMap::new();
+        h.insert("x-forwarded-for", "192.0.2.1".parse().unwrap());
+        assert_eq!(client_ip(peer, Some(peer), &h), peer);
+        let name = "x-specimen-client-ip";
+        h.insert(name, "::ffff:192.0.2.1".parse().unwrap());
+        assert_eq!(client_ip(peer, None, &h), peer);
+        assert_eq!(client_ip(peer, Some(other), &h), peer);
+        assert_eq!(client_ip(peer, Some(peer), &h), other);
+        h.append(name, "192.0.2.2".parse().unwrap());
+        assert_eq!(client_ip(peer, Some(peer), &h), peer);
+        h.insert(name, "192.0.2.1, 192.0.2.2".parse().unwrap());
+        assert_eq!(client_ip(peer, Some(peer), &h), peer);
+    }
+
+    #[test]
+    fn expired_windows_reopen_without_background_cleanup() {
+        let ip = "192.0.2.1".parse().unwrap();
+        let mut g = Guard::default();
+        let mut limits = toml::from_str::<Config>(include_str!("../examples/foundry.toml"))
+            .unwrap()
+            .limits;
+        limits.global_per_minute = 1;
+        limits.per_minute = 1;
+        g.admit_render(ip, None, &limits).unwrap();
+        assert!(g.admit_render(ip, None, &limits).is_err());
+        g.renders[0] = Instant::now();
+        assert!(g.admit_render(ip, None, &limits).is_err());
+        assert!(g.renders.is_empty());
+        g.rates.get_mut(&Bucket::Anonymous(ip)).unwrap().0 = Instant::now();
+        g.admit_render(ip, None, &limits).unwrap();
+    }
 }

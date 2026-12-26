@@ -24,6 +24,12 @@
         "type": "string"
       }
     },
+    "global_per_minute": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 240,
+      "minimum": 0
+    },
     "height": {
       "type": "integer",
       "format": "uint32",
@@ -34,6 +40,12 @@
       "format": "uint",
       "minimum": 0
     },
+    "key_per_minute": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 120,
+      "minimum": 0
+    },
     "per_minute": {
       "type": "integer",
       "format": "uint32",
@@ -42,6 +54,12 @@
     "pixels": {
       "type": "integer",
       "format": "uint32",
+      "minimum": 0
+    },
+    "reads_per_minute": {
+      "type": "integer",
+      "format": "uint32",
+      "default": 180,
       "minimum": 0
     },
     "size": {

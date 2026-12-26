@@ -53,6 +53,25 @@ public | Yes | Constrained anonymous or keyed requests
 
 Use `specimen issue FAMILY_ID` or `specimen issue '*'` with the same --config. Save the single printed secret in a secret manager and supply SPECIMEN_KEY only to a client intended for that origin. Use `specimen revoke KEY_ID` with the part preceding the dot. Protect process environments. The service needs no client key. No browser login or HTTP administration is provided.
 
+## Rate limits behind Caddy
+
+Use the socket address directly for standalone installations. For a single Caddy
+instance on loopback, set `trusted_proxy = "127.0.0.1"` at the top level of the
+TOML file, before [limits]. Bind the app to loopback. Have Caddy overwrite the
+client address using the direct TCP peer.
+
+```caddyfile
+reverse_proxy 127.0.0.1:47391 {
+    header_up X-Specimen-Client-IP {http.request.remote.host}
+}
+```
+
+This assumes visitors connect directly to Caddy. If a CDN sits in front, the
+address will be the CDN's. Keep untrusted clients away from the backend.
+The [limits] settings per_minute, key_per_minute, reads_per_minute and
+global_per_minute control anonymous renders, authenticated renders, reads
+and total renders respectively. See /docs for the running values.
+
 ## Operations
 
 Software releases use DateVer with the UTC release date and a project-specific Cargo mapping

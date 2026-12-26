@@ -15,6 +15,12 @@ pub struct Limits {
     pub pixels: u32,
     pub features: Vec<String>,
     pub per_minute: u32,
+    #[serde(default = "default_key_rate")]
+    pub key_per_minute: u32,
+    #[serde(default = "default_global_rate")]
+    pub global_per_minute: u32,
+    #[serde(default = "default_read_rate")]
+    pub reads_per_minute: u32,
     pub jobs: usize,
     pub timeout_ms: u64,
     pub ttl_seconds: u64,
@@ -22,6 +28,16 @@ pub struct Limits {
     pub warnings: bool,
     pub watermark: String,
 }
+fn default_key_rate() -> u32 {
+    120
+}
+fn default_global_rate() -> u32 {
+    240
+}
+fn default_read_rate() -> u32 {
+    180
+}
+
 #[derive(Deserialize, Serialize, Clone, JsonSchema, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum Access {
