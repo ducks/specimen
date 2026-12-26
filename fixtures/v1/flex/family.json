@@ -1,0 +1,150 @@
+{
+  "id": "roboto-flex",
+  "name": "Roboto Flex",
+  "classification": "Sans serif",
+  "description": "A variable sans for product interfaces and large headlines. Explore weight, width, optical size, grade and slant.",
+  "tags": [
+    "interface",
+    "modern",
+    "variable",
+    "neutral"
+  ],
+  "credits": [
+    "Font Bureau",
+    "David Berlow",
+    "Santiago Orozco",
+    "Irene Vlachou",
+    "Ilya Ruderman",
+    "Yury Ostromentsky",
+    "Mikhail Strukov"
+  ],
+  "provenance": "https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/robotoflex",
+  "scripts": [
+    "Latn",
+    "Grek",
+    "Cyrl"
+  ],
+  "languages": [
+    "en",
+    "fr",
+    "el",
+    "ru"
+  ],
+  "coverage": "Selected scripts, not exhaustive",
+  "license": "SIL Open Font License 1.1",
+  "license_url": "https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/robotoflex/OFL.txt",
+  "specimen_url": "https://fonts.google.com/specimen/Roboto+Flex",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "variable",
+      "name": "Variable",
+      "version": "3.200",
+      "axes": [
+        {
+          "default": 14.0,
+          "max": 144.0,
+          "min": 8.0,
+          "tag": "opsz"
+        },
+        {
+          "default": 400.0,
+          "max": 900,
+          "min": 100.0,
+          "tag": "wght"
+        },
+        {
+          "default": 0.0,
+          "max": 150.0,
+          "min": -200.0,
+          "tag": "GRAD"
+        },
+        {
+          "default": 100.0,
+          "max": 151.0,
+          "min": 50,
+          "tag": "wdth"
+        },
+        {
+          "default": 0.0,
+          "max": 0.0,
+          "min": -10.0,
+          "tag": "slnt"
+        }
+      ],
+      "instances": [
+        {
+          "name": "Thin",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 100.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": 0.0
+          }
+        },
+        {
+          "name": "Regular",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 400.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": 0.0
+          }
+        },
+        {
+          "name": "Medium",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 500.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": 0.0
+          }
+        },
+        {
+          "name": "Bold",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 700.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": 0.0
+          }
+        },
+        {
+          "name": "Black",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 900.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": 0.0
+          }
+        },
+        {
+          "name": "Italic",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 400.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": -10.0
+          }
+        },
+        {
+          "name": "Bold Italic",
+          "axes": {
+            "opsz": 14.0,
+            "wght": 700.0,
+            "GRAD": 0.0,
+            "wdth": 100.0,
+            "slnt": -10.0
+          }
+        }
+      ]
+    }
+  ]
+}

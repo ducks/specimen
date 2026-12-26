@@ -15,9 +15,13 @@ use subtle::ConstantTimeEq;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    #[serde(default)]
+    pub embed_origins: Vec<String>,
     pub origin: String,
     pub listen: std::net::SocketAddr,
     pub trusted_proxy: Option<std::net::IpAddr>,
+    #[serde(default)]
+    pub pairs: Vec<[String; 2]>,
     pub name: String,
     pub website: String,
     pub storage: PathBuf,
@@ -34,7 +38,7 @@ pub fn origin(s: &str) -> Result<()> {
     );
     Ok(())
 }
-fn link(s: &str) -> bool {
+pub(crate) fn link(s: &str) -> bool {
     url::Url::parse(s).is_ok_and(|u| {
         u.scheme() == "https" && u.has_host() && u.username().is_empty() && u.password().is_none()
     })
@@ -49,7 +53,7 @@ pub fn token() -> String {
 fn hash(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
-fn regular(path: &Path) -> Result<Vec<u8>> {
+pub(crate) fn regular(path: &Path) -> Result<Vec<u8>> {
     let mut file = fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -75,6 +79,9 @@ impl Config {
     pub fn load(file: &Path) -> Result<Self> {
         let mut c: Config = toml::from_str(&fs::read_to_string(file)?)?;
         origin(&c.origin)?;
+        for item in &c.embed_origins {
+            origin(item)?;
+        }
         let l = &c.limits;
         ensure!(
             link(&c.website)
@@ -126,7 +133,7 @@ impl Config {
         c.db()?.execute_batch("CREATE TABLE IF NOT EXISTS families(id TEXT PRIMARY KEY, metadata TEXT NOT NULL, files TEXT NOT NULL);CREATE TABLE IF NOT EXISTS keys(id TEXT PRIMARY KEY,digest TEXT NOT NULL,scope TEXT NOT NULL);")?;
         Ok(c)
     }
-    fn db(&self) -> Result<Connection> {
+    pub(crate) fn db(&self) -> Result<Connection> {
         let path = self.storage.join("catalog.sqlite");
         ensure!(!path.is_symlink());
         let db = Connection::open(path)?;
@@ -206,7 +213,18 @@ impl Config {
             );
             let bytes = regular(path)?;
             let report = render::run(bytes.clone(), None, self.limits.timeout_ms).await?;
-            println!("{} extracted {}", style.id, String::from_utf8(report)?);
+            let report: serde_json::Value = serde_json::from_slice(&report)?;
+            println!("{} extracted {}", style.id, report);
+            let available: Vec<Axis> = serde_json::from_value(report["axes"].clone())?;
+            for axis in &style.axes {
+                ensure!(
+                    available.iter().any(|actual| actual.tag == axis.tag
+                        && actual.min <= axis.min
+                        && actual.max >= axis.max),
+                    "axis {} is absent or exceeds font bounds",
+                    axis.tag
+                );
+            }
             files.push(hash(&bytes));
         }
         println!(
@@ -242,7 +260,7 @@ impl Config {
         Ok(())
     }
 }
-fn validate(f: &Family, n: usize) -> Result<()> {
+pub(crate) fn validate(f: &Family, n: usize) -> Result<()> {
     ensure!(
         id(&f.id)
             && id(&f.revision)
@@ -261,11 +279,30 @@ fn validate(f: &Family, n: usize) -> Result<()> {
         ensure!(
             id(&s.id)
                 && !s.name.trim().is_empty()
-                && s.axes.is_empty()
-                && s.instances.is_empty()
+                && s.axes.len() <= 32
+                && s.instances.len() <= 128
                 && !f.styles[..i].iter().any(|t| t.id == s.id),
-            "expected unique static styles"
-        )
+            "expected unique styles"
+        );
+        for (j, a) in s.axes.iter().enumerate() {
+            ensure!(
+                a.tag.len() == 4
+                    && a.tag.bytes().all(|b| b.is_ascii_alphanumeric())
+                    && a.min < a.max
+                    && (a.min..=a.max).contains(&a.default)
+                    && !s.axes[..j].iter().any(|prev| prev.tag == a.tag),
+                "invalid axis policy"
+            );
+        }
+        for (j, inst) in s.instances.iter().enumerate() {
+            ensure!(
+                !inst.name.trim().is_empty()
+                    && !inst.axes.is_empty()
+                    && !s.instances[..j].iter().any(|prev| prev.name == inst.name)
+                    && s.resolve_axes(&inst.axes).is_ok(),
+                "invalid instance"
+            );
+        }
     }
     Ok(())
 }

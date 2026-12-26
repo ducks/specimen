@@ -1,7 +1,8 @@
 origin="http://127.0.0.1:47391"
 listen="127.0.0.1:47391"
-name="DejaVu Fonts"
-website="https://dejavu-fonts.github.io/"
+name="Specimen Type Library"
+website="https://github.com/ducks/specimen"
+pairs=[["dmserifdisplay","sans"],["bebasneue","spacemono"],["abrilfatface","cardo"],["pacifico","mono"],["bungee","serif"]]
 storage=".private"
 [limits]
 characters=180

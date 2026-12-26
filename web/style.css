@@ -42,3 +42,21 @@ textarea{font-size:1.4rem;resize:vertical}
 .guide pre{padding:1rem;white-space:pre-wrap;background:#1c1e1c;border:1px solid var(--line);border-radius:5px}
 .guide code{color:var(--lime)}
 .guide .row{border-bottom:1px solid var(--line);padding:.75rem 0;gap:.5rem}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1rem 0 2rem}
+.intro h1{font-size:clamp(3.2rem,7vw,6.5rem);margin:0}
+.intro em{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.065em}
+.intro em,.intro a,.pair{color:var(--lime)}
+.intro p{max-width:35ch}
+.layouts button{color:var(--lime);background:transparent;border:1px solid var(--line);border-radius:2rem}
+.layouts button:hover{border-color:var(--lime)}
+@media(min-width:900px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){.intro{display:block}.intro p{max-width:55ch}}
+.axes:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1rem;margin-top:1rem}
+.axes input[type=range]{accent-color:var(--lime);padding:0;margin:0;cursor:ew-resize}
+.axes output{float:right;font-variant-numeric:tabular-nums;color:var(--lime)}
+.command{background:#1c1e1c;border:1px solid var(--line);border-radius:8px;padding:1rem}
+.command pre{margin:.8rem 0 0;padding:.8rem 0 0;border:0;border-top:1px solid var(--line);border-radius:0;line-height:1.5;direction:ltr}
+#copy-curl{height:38px;padding:.4rem 1rem;font-size:.92rem}
+#copy-curl[hidden]{display:none}
+#copy-status{color:var(--muted);font-size:.85rem}
+#playground{display:grid;gap:1rem}#request{font:1rem/1.4 monospace}#result{margin-top:1rem}

@@ -1,0 +1,34 @@
+{
+  "id": "bungee",
+  "name": "Bungee",
+  "classification": "Display",
+  "tags": [
+    "poster",
+    "bold",
+    "signage"
+  ],
+  "description": "Squared counters and chunky stems borrow their weight from painted signs.",
+  "credits": [
+    "David Jonathan Ross"
+  ],
+  "provenance": "https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bungee",
+  "scripts": [
+    "Latn"
+  ],
+  "languages": [
+    "en"
+  ],
+  "coverage": "Latin sample",
+  "license": "SIL Open Font License 1.1",
+  "license_url": "https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bungee/OFL.txt",
+  "specimen_url": "https://fonts.google.com/specimen/Bungee",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "version": "Version 2.000"
+    }
+  ]
+}

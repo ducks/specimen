@@ -2,6 +2,11 @@
 
 A foundry can publish a searchable type catalog and let a designer compare custom text without sending font files to the browser. Each installation controls metadata, private files, rendering and links to its own licensing flow. This repository proposes protocol 20261226 and implements it on Linux.
 
+The gallery includes unmodified Google Fonts files under the SIL Open Font License. Each directory under fixtures/v1/gallery contains a license notice and provenance. Set pairs in your TOML to a list of [headline, companion] family IDs. Only public pairs appear.
+Try the [MCP pairing demo](docs/pairings.md) to compare three type directions for a real brief.
+Start a [Compose demo or interactive setup](docs/hosting.md).
+See docs/clients.md for /spec, client examples, the web component and conformance checks.
+
 ## Run a foundry
 
 Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux seccomp and mounted procfs. The optional development shell is available with `nix develop path:.`. From the repository root run
@@ -10,7 +15,7 @@ Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux secco
 make dev
 ```
 
-Open http://127.0.0.1:47391 and choose a family or Compare. Open /docs for the live API guide and OpenAPI download. JavaScript enables filtering and proof forms. The server renders HTML and PNGs. Demo startup replaces the three demo records in .private-demo, leaving the separate default specimen.toml untouched. Use the exact configured origin, including the port. Change both origin and listen in .private-demo/specimen.toml if the port is occupied.
+Open http://127.0.0.1:47391 and choose a family or Compare. Open /docs for the live API guide and OpenAPI download. JavaScript enables filtering and proof forms. The server renders HTML and PNGs. Demo startup replaces the demo records in .private-demo, leaving the separate default specimen.toml untouched. Use the exact configured origin, including the port. Change both origin and listen in .private-demo/specimen.toml if the port is occupied.
 
 In another terminal try
 
@@ -29,8 +34,9 @@ The last command starts an optional stdio MCP adapter. Configure a client with t
 ## Publish your own catalog
 
 1. Run `make build`, then `target/debug/specimen init --config /srv/type/specimen.toml` in an existing operator-controlled directory. Replace the demo name, website, origin, listen address and limits. Set storage to a dedicated private directory outside Git and web roots. Relative paths resolve beside the configuration. The parent must exist. Existing storage must be mode 0700. Use a different directory per foundry.
-2. Copy fixtures/v1/sans.json outside this repository. Declare only reviewed metadata. Set access to disabled until approved. Supply one authorized static face per style, in manifest order. Omit purchase_url if inapplicable. Change revision whenever files or public metadata change. Keep external evidence of licensing. File metadata alone cannot establish permission.
-3. Review each extracted name, version and glyph count against the proposed record. With a two-style manifest run
+2. Copy fixtures/v1/sans.json outside this repository. Declare only reviewed metadata. Set access to disabled until approved. Supply one authorized static or variable face per style, in manifest order. Omit purchase_url if inapplicable. Change revision whenever files or public metadata change. Keep external evidence of licensing. File metadata alone cannot establish permission.
+3. For a variable face, copy the approved four-character axis tags, bounds, defaults and named presets into the style as in fixtures/v1/flex/family.json. Omitted axes stay at font defaults. Use dry run with an empty axes list to see the extracted ranges and instances.
+4. Review each extracted name, version and glyph count against the proposed record. With a two-style manifest run
 
 ```sh
 s=target/debug/specimen

@@ -1,0 +1,35 @@
+{
+  "id": "cardo",
+  "name": "Cardo",
+  "classification": "Serif",
+  "tags": [
+    "editorial",
+    "quiet",
+    "text",
+    "classical"
+  ],
+  "description": "A book face with a measured rhythm for essays and long captions.",
+  "credits": [
+    "David Perry"
+  ],
+  "provenance": "https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cardo",
+  "scripts": [
+    "Latn"
+  ],
+  "languages": [
+    "en"
+  ],
+  "coverage": "Latin sample",
+  "license": "SIL Open Font License 1.1",
+  "license_url": "https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/cardo/OFL.txt",
+  "specimen_url": "https://fonts.google.com/specimen/Cardo",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "version": "Version 1.0451"
+    }
+  ]
+}

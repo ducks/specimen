@@ -99,6 +99,7 @@ with serve():
     assert req('/v1/foundry',headers={'Specimen-Version':discovery['version']})['id']==origin
     req('/v1/foundry',headers={'Specimen-Version':'0.1'},status=400)
     assert b'href="/docs"' in req('/')
+    assert b"/compare?left=cardo" in req("/family/cardo") and b"Editorial" in req("/compare")
     assert b'/v1/previews' in req(discovery['links']['docs'])
     assert b"version: '20261226'" in req(discovery['links']['openapi'])
     for schema in ['Limits','Family','Proof','Preview']:
@@ -113,6 +114,8 @@ with serve():
     assert len(page['items'])==2
     assert req('/v1/families?cursor='+page['next_cursor'])['items'][0]['id']>page['items'][-1]['id']
     assert len(req('/v1/families/sans/styles'))==2
+    assert b'copy-curl' in req('/family/sans') and b'/v1/families/sans/styles' in req('/family/sans')
+    assert b'Family metadata' in req('/family/listed') and b'scoped bearer key' in req('/family/locked')
     for route in ['/','/family/sans','/compare','/app.js','/style.css','/healthz','/v1/foundry','/v1/capabilities']:
         assert req(route)
     for route in ['/v1/families/hidden','/../specimen.toml','/%2e%2e/.private/catalog.sqlite','/fixtures/v1/DejaVuSans.ttf','/v1/previews/nope']:
@@ -211,3 +214,55 @@ with serve():
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         times=sorted(pool.map(measure,range(20)))
     print(f'20 POSTs, concurrency 2, 1000x300: {20/(time.monotonic()-start):.2f} proofs/s, median {statistics.median(times):.1f} ms, p95 {times[18]:.1f} ms')
+
+flex='fixtures/v1/flex/'
+record=json.loads(Path(flex+'family.json').read_text())
+record['styles'][0]['axes'][0]['max']=9999
+(root/'bad.json').write_text(json.dumps(record))
+cli('import',root/'bad.json',flex+'face.ttf','--dry-run',fails=True)
+with serve():
+    style=req('/v1/families/roboto-flex/styles')[0]
+    assert 'GRAD' in req('/v1/capabilities')['axes']
+    def variable(axes,status=201):
+        return post(dict(preview,family_id='roboto-flex',style_id='variable',text='Office',axes=axes),status)
+    assert variable({'XTRA':400},422)['code']=='unsupported_axis'
+    assert variable({'wght':950},422)['code']=='axis_out_of_range'
+    def image_for(axes):
+        proof=variable(axes)
+        assert proof['axes']['wght']==axes.get('wght',400)
+        return req('/v1/previews/'+proof['preview_id'])
+    default=image_for({})
+    for tag,value in [('wght',800),('wdth',60),('opsz',80),('GRAD',100),('slnt',-9)]:
+        assert image_for({tag:value})!=default
+    assert image_for(style['instances'][0]['axes'])!=default
+print('variable axes, bounds, named instances, proof changes passed')
+with serve():
+    sheet=root/'pairs.html'
+    sp.run(['python3','examples/pairings.py','--binary',binary,'--foundry',origin,
+            '--offline','--name','Clay & Co','--out',sheet],check=True,timeout=30)
+    report=sheet.read_text()
+    assert report.count('data:image/png;base64,')==9 and report.count('license ↗')==6
+    assert 'Clay &amp; Co' in report and '/v1/previews/' not in report
+wizard=root/'wizard.toml'
+sp.run([binary,'--config',wizard,'setup'],input='Ink\nhttps://example.com\n\n\nwizard-data\n',text=True,check=True)
+draft=root/'draft.json'
+font='fixtures/v1/DejaVuSans.ttf'
+cli('draft','book','--out',draft,font)
+manifest=json.loads(draft.read_text())
+assert manifest['access']=='disabled' and manifest['name']=='DejaVu Sans'
+cli('import',draft,font,'--yes',fails=True)
+manifest.update(license='DejaVu',license_url='https://example.com/license',provenance='Test fixture')
+draft.write_text(json.dumps(manifest))
+cli('import',draft,font,'--yes')
+cli('admin',stdin='book\nBook face\npublic\nv2\nyes\n')
+assert 'book/style-1' in cli('doctor')
+base='embed_origins=["https://shop.example"]\n'+base
+with serve():
+    assert b'playground' in req('/spec') and b'20261226' in req('/spec.md')
+    sp.run(['python3','clients/conformance.py',origin],check=True)
+    headers={'Origin':'https://shop.example'}
+    post(headers=headers)
+    post(headers=headers,key='invalid',status=403)
+    req('/v1/families',headers=headers,status=403)
+    with urllib.request.urlopen(urllib.request.Request(origin+'/v1/previews',method='OPTIONS',headers=headers)) as r:
+        assert r.status==204 and r.headers['Access-Control-Allow-Origin']==headers['Origin']

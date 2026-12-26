@@ -8,3 +8,5 @@
 *.woff*
 !fixtures/v1/*.ttf
 /.private-demo
+/pairings.html
+__pycache__/

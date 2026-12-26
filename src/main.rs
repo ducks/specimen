@@ -1,4 +1,5 @@
 mod client;
+mod operator;
 mod protocol;
 mod render;
 mod server;
@@ -19,6 +20,20 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     Init,
+    /// Configure a new foundry interactively
+    Setup,
+    /// Inspect approved files and write an unpublished manifest for review
+    Draft {
+        id: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(required = true)]
+        fonts: Vec<PathBuf>,
+    },
+    /// Manage catalog access and descriptions in this terminal
+    Admin,
+    /// Check storage, metadata and isolated rendering
+    Doctor,
     Validate,
     Serve,
     Schema,
@@ -74,6 +89,10 @@ fn main() -> Result<()> {
     };
     match cli.command {
         Worker => render::worker(),
+        Setup => operator::setup(&cli.config),
+        Draft { id, out, fonts } => runtime()?.block_on(operator::draft(&load()?, id, &out, fonts)),
+        Doctor => runtime()?.block_on(operator::doctor(&load()?)),
+        Admin => operator::admin(&load()?),
         Init => storage::create(&cli.config, include_bytes!("../examples/foundry.toml")),
         Validate => {
             println!("{} published families", load()?.catalog()?.len());

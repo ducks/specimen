@@ -1,0 +1,34 @@
+{
+  "id": "abrilfatface",
+  "name": "Abril Fatface",
+  "classification": "Display",
+  "tags": [
+    "editorial",
+    "dramatic",
+    "serif"
+  ],
+  "description": "Heavy curves and fine hairlines bring the scale of a newsstand masthead.",
+  "credits": [
+    "TypeTogether"
+  ],
+  "provenance": "https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/abrilfatface",
+  "scripts": [
+    "Latn"
+  ],
+  "languages": [
+    "en"
+  ],
+  "coverage": "Latin sample",
+  "license": "SIL Open Font License 1.1",
+  "license_url": "https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/abrilfatface/OFL.txt",
+  "specimen_url": "https://fonts.google.com/specimen/Abril+Fatface",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "version": "Version 1.001"
+    }
+  ]
+}
