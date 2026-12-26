@@ -211,3 +211,17 @@ with serve():
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         times=sorted(pool.map(measure,range(20)))
     print(f'20 POSTs, concurrency 2, 1000x300: {20/(time.monotonic()-start):.2f} proofs/s, median {statistics.median(times):.1f} ms, p95 {times[18]:.1f} ms')
+
+wizard=root/'wizard.toml'
+sp.run([binary,'--config',wizard,'setup'],input='Ink\nhttps://example.com\n\n\nwizard-data\n',text=True,check=True)
+draft=root/'draft.json'
+font='fixtures/v1/DejaVuSans.ttf'
+cli('draft','book','--out',draft,font)
+manifest=json.loads(draft.read_text())
+assert manifest['access']=='disabled' and manifest['name']=='DejaVu Sans'
+cli('import',draft,font,'--yes',fails=True)
+manifest.update(license='DejaVu',license_url='https://example.com/license',provenance='Test fixture')
+draft.write_text(json.dumps(manifest))
+cli('import',draft,font,'--yes')
+cli('admin',stdin='book\nBook face\npublic\nv2\nyes\n')
+assert 'book/style-1' in cli('doctor')
