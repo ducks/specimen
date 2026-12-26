@@ -21,6 +21,7 @@ pub fn page(c: &Config, cat: &Catalog, detail: Option<&Family>) -> String {
             div.kicker{a href="/"{"← Catalog"}" / "(f.classification)}
             h1{(f.name)}p{(f.description)}
             @if f.access==Access::Public{(editor(c,cat,Some(f)))}@else{(restricted(f))}
+            (family_api(c,f))
             section.meta{h2{"Family notes"}p{(f.credits.join(", "))" · "(f.license)}p{(f.scripts.join(" / "))" · "(f.languages.join(", "))" · "(f.coverage)}p{(f.styles.iter().map(|s|s.name.clone()).collect::<Vec<_>>().join(" · "))}div.links{(links(f))}}
             },
         );
@@ -126,4 +127,36 @@ pub fn docs(c: &Config, cat: &Catalog) -> String {
             }
         },
     )
+}
+
+fn family_api(c: &Config, f: &Family) -> Markup {
+    let path = format!("/v1/families/{}", f.id);
+    let preview = f.access == Access::Public;
+    html! {
+        section.meta.guide #family-api data-origin=(c.origin) {
+            h2 {"Use the API"}
+            @if preview {
+                p { "POST " code {"/v1/previews"} " renders " (f.name) " with the settings above. No key required." }
+            } @else {
+                p { "GET " code {(path)} " returns metadata and licensing links." }
+                @if f.access==Access::Authenticated {p {"Rendering requires a scoped bearer key. Keep it out of browser code."}}
+            }
+            div.command {
+                div.row {span { @if preview {"Current preview"} @else {"Family metadata"} }
+                    button type="button" id="copy-curl" hidden {"Copy curl"}
+                }
+                pre tabindex="0" { code #curl-command { "curl -fsS '" (c.origin) (path) "'" } }
+                span #copy-status role="status" {}
+            }
+            @if preview {
+                p { "Open " code {"data.url"} " in the JSON response to see the PNG. The private link lasts up to "
+                    (c.limits.ttl_seconds) " seconds. Copied commands contain your text and may enter shell history." }
+            }
+            div.links {
+                a href=(path) {"Family JSON ↗"}
+                a href=(format!("{path}/styles")) {"Styles ↗"}
+                a href="/docs" {"API docs ↗"}
+            }
+        }
+    }
 }

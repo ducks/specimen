@@ -113,6 +113,8 @@ with serve():
     assert len(page['items'])==2
     assert req('/v1/families?cursor='+page['next_cursor'])['items'][0]['id']>page['items'][-1]['id']
     assert len(req('/v1/families/sans/styles'))==2
+    assert b'copy-curl' in req('/family/sans') and b'/v1/families/sans/styles' in req('/family/sans')
+    assert b'Family metadata' in req('/family/listed') and b'scoped bearer key' in req('/family/locked')
     for route in ['/','/family/sans','/compare','/app.js','/style.css','/healthz','/v1/foundry','/v1/capabilities']:
         assert req(route)
     for route in ['/v1/families/hidden','/../specimen.toml','/%2e%2e/.private/catalog.sqlite','/fixtures/v1/DejaVuSans.ttf','/v1/previews/nope']:

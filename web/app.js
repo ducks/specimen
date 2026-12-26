@@ -13,15 +13,17 @@ async function api(path, body) {
   return data.data;
 }
 const limits = api('capabilities').then(c => c.limits);
+function bounded(settings,l){
+  const width_px = Math.min(1200,l.width,Math.floor(l.pixels/48));
+  const height_px = Math.min(settings.height_px || 280,l.height,Math.floor(l.pixels/width_px));
+  return {...settings,size_px:Math.min(settings.size_px,l.size),width_px,height_px};
+}
 async function proof(box, settings) {
   const ticket = Symbol();
   box.ticket = ticket;
   box.textContent = 'Rendering…';
   try {
-    const l = await limits;
-    settings.size_px = Math.min(settings.size_px,l.size);
-    settings.width_px = Math.min(1200,l.width,Math.floor(l.pixels/48));
-    settings.height_px = Math.min(settings.height_px || 280,l.height,Math.floor(l.pixels/settings.width_px));
+    settings=bounded(settings,await limits);
     const data = await api('previews',settings);
     if(box.ticket !== ticket) return;
     const img = new Image();
@@ -71,15 +73,45 @@ if (filter) {
   filter.querySelector('input').oninput=search;
 }
 const editor=$('#editor');
+const command=$('#curl-command');
+const copy=$('#copy-curl');
+const statusLine=$('#copy-status');
+if(copy){
+  copy.hidden=false;
+  copy.onclick=async()=>{
+    const text=command.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      if(command.textContent===text)statusLine.textContent='Copied to clipboard.';
+    } catch {
+      const selection=window.getSelection();
+      selection.selectAllChildren(command);
+      statusLine.textContent='Command selected. Use Ctrl+C or ⌘C to copy.';
+    }
+  };
+}
 if(editor){
-  async function render(){
+  function requestFor(row){
     const settings=Object.fromEntries(new FormData(editor));
     for(const k of ['size_px','line_height','tracking'])settings[k]=Number(settings[k]);
-    for(const row of all('.proof')){
-      const [family_id,style_id]=row.querySelector('select').value.split('/');
-      await proof(row.querySelector('.output'),{...settings,family_id,style_id});
-    }
+    const [family_id,style_id]=row.querySelector('select').value.split('/');
+    return {family_id,style_id,...settings};
   }
+  async function updateCommand(){
+    if(!command)return;
+    const l=await limits;
+    const body=bounded(requestFor(editor.querySelector('.proof')),l);
+    const origin=$('#family-api').dataset.origin;
+    // Quoted heredoc prevents shell expansion. JSON escapes embedded newlines.
+    command.textContent="curl -fsS '"+origin+"/v1/previews' --json @- <<'SPECIMEN'\n"+
+      JSON.stringify(body,null,2)+"\nSPECIMEN";
+    statusLine.textContent='';
+  }
+  async function render(){
+    updateCommand();
+    for(const row of all('.proof')) await proof(row.querySelector('.output'),requestFor(row));
+  }
+  editor.addEventListener('input',updateCommand);
   editor.onsubmit=e=>{e.preventDefault();render()};
   editor.onchange=e=>{if(e.target.tagName==='SELECT')render()};
   $('#invert').onclick=()=>{

@@ -42,3 +42,8 @@ textarea{font-size:1.4rem;resize:vertical}
 .guide pre{padding:1rem;white-space:pre-wrap;background:#1c1e1c;border:1px solid var(--line);border-radius:5px}
 .guide code{color:var(--lime)}
 .guide .row{border-bottom:1px solid var(--line);padding:.75rem 0;gap:.5rem}
+.command{background:#1c1e1c;border:1px solid var(--line);border-radius:8px;padding:1rem}
+.command pre{margin:.8rem 0 0;padding:.8rem 0 0;border:0;border-top:1px solid var(--line);border-radius:0;line-height:1.5;direction:ltr}
+#copy-curl{height:38px;padding:.4rem 1rem;font-size:.92rem}
+#copy-curl[hidden]{display:none}
+#copy-status{color:var(--muted);font-size:.85rem}
