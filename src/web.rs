@@ -77,10 +77,11 @@ fn editor(c: &Config, cat: &Catalog, detail: Option<&Family>) -> Markup {
     label{"Family & style" select class="face"{
     @for (i,(f,_)) in cat.values().filter(|(f,_)|f.access==Access::Public&&detail.is_none_or(|d|d.id==f.id)).enumerate(){
     @for (j,s) in f.styles.iter().enumerate(){
-    option value=(format!("{}/{}",f.id,s.id)) selected[i==index&&j==0]{(f.name)" · "(s.name)}
+    option data-axes=(serde_json::json!(s.axes)) data-instances=(serde_json::json!(s.instances)) value=(format!("{}/{}",f.id,s.id)) selected[i==index&&j==0]{(f.name)" · "(s.name)}
     }
     }
     }}
+    div.axes {}
     div.output role="status"{"Waiting for preview"}
     }
     }

@@ -211,7 +211,7 @@ async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request) -> Reply {
             .count(Bucket::Read(ip), c.limits.reads_per_minute)?;
     }
     let foundry = json!({"id":c.origin,"name":c.name,"website":c.website});
-    let caps = json!({"limits":c.limits,"formats":["png"],"directions":["ltr","rtl"],"align":["left","center","right"],"axes":[],"authentication":"Bearer per family","modes":["raster"],"fallback":false});
+    let caps = json!({"limits":c.limits,"formats":["png"],"directions":["ltr","rtl"],"align":["left","center","right"],"axes":a.cat.values().flat_map(|(f,_)|&f.styles).flat_map(|s|&s.axes).map(|a|&a.tag).collect::<std::collections::BTreeSet<_>>(),"authentication":"Bearer per family","modes":["raster"],"fallback":false});
     let parts: Vec<_> = path.split('/').collect();
     let family = |id: &str| a.cat.get(id).map(|(f, _)| f).ok_or(UNKNOWN);
     match parts.as_slice() {
@@ -346,18 +346,21 @@ async fn preview(a: &App, ip: IpAddr, req: Request) -> Reply {
     let bytes = to_bytes(body, 16384)
         .await
         .map_err(|_| (413, "body_limit"))?;
-    let p: Preview = serde_json::from_slice(&bytes).map_err(|_| (400, "invalid_json"))?;
+    let mut p: Preview = serde_json::from_slice(&bytes).map_err(|_| (400, "invalid_json"))?;
     p.validate(l).map_err(|e| (422, e))?;
     let (f, files) = a.cat.get(&p.family_id).ok_or(UNKNOWN)?;
     if f.access == Access::Catalog {
         return Err((403, "catalog_only"));
     }
-    let file = files[f
+    let index = f
         .styles
         .iter()
         .position(|s| s.id == p.style_id)
-        .ok_or(UNKNOWN)?]
-    .clone();
+        .ok_or(UNKNOWN)?;
+    p.axes = f.styles[index]
+        .resolve_axes(&p.axes)
+        .map_err(|code| (422, code))?;
+    let file = files[index].clone();
     let _permit = a.slots.try_acquire().map_err(|_| (429, "busy"))?;
     let scope = if let Some(h) = parts.headers.get(header::AUTHORIZATION) {
         let secret = h

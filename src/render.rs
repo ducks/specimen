@@ -63,8 +63,16 @@ fn shape(font: &ShaperFont, line: &str, p: &Preview) -> Result<Buffer> {
 }
 fn raster(bytes: Vec<u8>, p: &Preview, mark: &str) -> Result<Vec<u8>> {
     let source = harfrust::Font::new(bytes.clone(), 0).context("face")?;
-    let font = ShaperFont::new(&source);
     let face = FontRef::new(&bytes)?;
+    let location = face
+        .axes()
+        .location(p.axes.iter().map(|(tag, v)| (tag.as_str(), *v)));
+    // Normalize once, including avar, for both advances and outlines.
+    let instance = source
+        .instance_builder()
+        .normalized_coords(location.coords().iter().copied())
+        .build();
+    let font = ShaperFont::new(&instance);
     let outlines = face.outline_glyphs();
     let upem = face
         .metrics(Size::unscaled(), LocationRef::default())
@@ -120,10 +128,7 @@ fn raster(bytes: Vec<u8>, p: &Preview, mark: &str) -> Result<Vec<u8>> {
             outlines
                 .get(skrifa::GlyphId::new(g.glyph_id))
                 .context("outline")?
-                .draw(
-                    DrawSettings::unhinted(Size::new(px), LocationRef::default()),
-                    &mut pen,
-                )?;
+                .draw(DrawSettings::unhinted(Size::new(px), &location), &mut pen)?;
             if let Some(path) = pen.0.finish() {
                 image.fill_path(
                     &path,
@@ -151,14 +156,38 @@ fn raster(bytes: Vec<u8>, p: &Preview, mark: &str) -> Result<Vec<u8>> {
 fn inspect(bytes: &[u8]) -> Result<Vec<u8>> {
     ensure!(bytes.starts_with(b"OTTO") || bytes.starts_with(&[0, 1, 0, 0]));
     let face = FontRef::new(bytes)?;
-    ensure!(face.axes().is_empty() && face.outline_glyphs().format().is_some());
+    ensure!(face.outline_glyphs().format().is_some());
     let name = |id| {
         face.localized_strings(id)
             .english_or_first()
             .map(|s| s.to_string())
     };
+    let axes: Vec<_> = face
+        .axes()
+        .iter()
+        .map(|axis| Axis {
+            tag: axis.tag().to_string(),
+            min: axis.min_value(),
+            default: axis.default_value(),
+            max: axis.max_value(),
+        })
+        .collect();
+    let instances: Vec<_> = face
+        .named_instances()
+        .iter()
+        .filter_map(|instance| {
+            Some(Instance {
+                name: name(instance.subfamily_name_id())?,
+                axes: axes
+                    .iter()
+                    .map(|a| a.tag.clone())
+                    .zip(instance.user_coords())
+                    .collect(),
+            })
+        })
+        .collect();
     Ok(serde_json::to_vec(
-        &serde_json::json!({"family":name(StringId::FAMILY_NAME),"style":name(StringId::SUBFAMILY_NAME),"version":name(StringId::VERSION_STRING),"glyphs":face.metrics(Size::unscaled(),LocationRef::default()).glyph_count}),
+        &serde_json::json!({"axes":axes,"instances":instances,"family":name(StringId::FAMILY_NAME),"style":name(StringId::SUBFAMILY_NAME),"version":name(StringId::VERSION_STRING),"glyphs":face.metrics(Size::unscaled(),LocationRef::default()).glyph_count}),
     )?)
 }
 

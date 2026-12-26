@@ -71,17 +71,63 @@ if (filter) {
   filter.querySelector('input').oninput=search;
 }
 const editor=$('#editor');
+function axisValues(row){
+  return Object.fromEntries([...row.querySelectorAll('[data-axis]')].map(e=>[e.dataset.axis,Number(e.value)]));
+}
+function axisControls(row){
+  const face=row.querySelector('.face');
+  const box=row.querySelector('.axes');
+  const setup=()=>{
+    box.replaceChildren();
+    const selected=face.selectedOptions[0].dataset;
+    const labels={wght:'Weight',wdth:'Width',opsz:'Optical size',slnt:'Slant',GRAD:'Grade',ital:'Italic'};
+    const instances=JSON.parse(selected.instances);
+    const preset=document.createElement('select');
+    const sliders=[];
+    if(instances.length){
+      const label=document.createElement('label');
+      label.append('Named instance',preset);
+      preset.add(new Option('Custom',''));
+      instances.forEach((item,i)=>preset.add(new Option(item.name,i)));
+      box.append(label);
+    }
+    for(const axis of JSON.parse(selected.axes)){
+      const wrap=document.createElement('label');
+      const slider=document.createElement('input');
+      const value=document.createElement('output');
+      Object.assign(slider,{type:'range',min:axis.min,max:axis.max,step:'any',value:axis.default});
+      slider.dataset.axis=axis.tag;
+      const sync=()=>{value.value=String(Number(slider.value).toFixed(2).replace(/\.?0+$/,''))};
+      slider.oninput=()=>{preset.value='';sync()};
+      sliders.push({slider,axis,sync});
+      wrap.append((labels[axis.tag]||axis.tag)+' ',value,slider);
+      box.append(wrap);
+      sync();
+    }
+    preset.onchange=()=>{
+      if(!preset.value)return;
+      for(const {slider,axis,sync} of sliders){
+        slider.value=instances[Number(preset.value)].axes[axis.tag]??axis.default;
+        sync();
+      }
+      row.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+  };
+  face.addEventListener('change',setup);
+  setup();
+}
 if(editor){
+  all('.proof').forEach(axisControls);
   async function render(){
     const settings=Object.fromEntries(new FormData(editor));
     for(const k of ['size_px','line_height','tracking'])settings[k]=Number(settings[k]);
     for(const row of all('.proof')){
       const [family_id,style_id]=row.querySelector('select').value.split('/');
-      await proof(row.querySelector('.output'),{...settings,family_id,style_id});
+      await proof(row.querySelector('.output'),{...settings,family_id,style_id,axes:axisValues(row)});
     }
   }
   editor.onsubmit=e=>{e.preventDefault();render()};
-  editor.onchange=e=>{if(e.target.tagName==='SELECT')render()};
+  editor.onchange=e=>{if(e.target.matches('select,[data-axis]'))render()};
   $('#invert').onclick=()=>{
     const {background:b,foreground:f}=editor.elements;
     [b.value,f.value]=[f.value,b.value];

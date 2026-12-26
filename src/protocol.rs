@@ -202,9 +202,6 @@ pub fn color(s: &str) -> bool {
 }
 impl Preview {
     pub fn validate(&self, l: &Limits) -> Result<(), &'static str> {
-        if !self.axes.is_empty() {
-            return Err("unsupported_axis");
-        }
         if self.features.keys().any(|k| !l.features.contains(k)) {
             return Err("unsupported_feature");
         }
@@ -243,6 +240,31 @@ impl Preview {
             return Err("invalid_text");
         }
         Ok(())
+    }
+}
+
+impl Style {
+    pub fn resolve_axes(
+        &self,
+        requested: &BTreeMap<String, f32>,
+    ) -> Result<BTreeMap<String, f32>, &'static str> {
+        let mut resolved: BTreeMap<_, _> = self
+            .axes
+            .iter()
+            .map(|axis| (axis.tag.clone(), axis.default))
+            .collect();
+        for (tag, value) in requested {
+            let axis = self
+                .axes
+                .iter()
+                .find(|a| a.tag == *tag)
+                .ok_or("unsupported_axis")?;
+            if !(axis.min..=axis.max).contains(value) {
+                return Err("axis_out_of_range");
+            }
+            resolved.insert(tag.clone(), *value);
+        }
+        Ok(resolved)
     }
 }
 

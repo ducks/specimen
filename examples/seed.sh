@@ -9,3 +9,4 @@ d=fixtures/v1
 seed "$d/sans.json" "$d/DejaVuSans.ttf" "$d/DejaVuSans-Bold.ttf"
 seed "$d/serif.json" "$d/DejaVuSerif.ttf" "$d/DejaVuSerif-Italic.ttf"
 seed "$d/mono.json" "$d/DejaVuSansMono.ttf"
+seed "$d/flex/family.json" "$d/flex/face.ttf"

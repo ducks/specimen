@@ -29,8 +29,9 @@ The last command starts an optional stdio MCP adapter. Configure a client with t
 ## Publish your own catalog
 
 1. Run `make build`, then `target/debug/specimen init --config /srv/type/specimen.toml` in an existing operator-controlled directory. Replace the demo name, website, origin, listen address and limits. Set storage to a dedicated private directory outside Git and web roots. Relative paths resolve beside the configuration. The parent must exist. Existing storage must be mode 0700. Use a different directory per foundry.
-2. Copy fixtures/v1/sans.json outside this repository. Declare only reviewed metadata. Set access to disabled until approved. Supply one authorized static face per style, in manifest order. Omit purchase_url if inapplicable. Change revision whenever files or public metadata change. Keep external evidence of licensing. File metadata alone cannot establish permission.
-3. Review each extracted name, version and glyph count against the proposed record. With a two-style manifest run
+2. Copy fixtures/v1/sans.json outside this repository. Declare only reviewed metadata. Set access to disabled until approved. Supply one authorized static or variable face per style, in manifest order. Omit purchase_url if inapplicable. Change revision whenever files or public metadata change. Keep external evidence of licensing. File metadata alone cannot establish permission.
+3. For a variable face, copy the approved four-character axis tags, bounds, defaults and named presets into the style as in fixtures/v1/flex/family.json. Omitted axes stay at font defaults. Use dry run with an empty axes list to see the extracted ranges and instances.
+4. Review each extracted name, version and glyph count against the proposed record. With a two-style manifest run
 
 ```sh
 s=target/debug/specimen
