@@ -18,21 +18,34 @@ def choose(args, catalog):
     ids = list(catalog)
     if len(ids) < 3:
         raise ValueError("At least three public families required")
-    if args.offline:
-        words = set(re.findall(r'\w+', args.brief.lower()))
-        def score(key):
-            return len(words.intersection(re.findall(r'\w+', str(catalog[key]).lower())))
-        order = sorted(ids, key=score, reverse=True)
-        return [(a, b, catalog[a]['description']) for a, b in zip(order[:3], order[1:3]+[order[0]])]
+    words = set(re.findall(r'\w{4,}', args.brief.lower()))
+    def score(key):
+        family = catalog[key]
+        traits = set(re.findall(r'\w+', ' '.join(family['tags']).lower()))
+        return 3*len(words & traits) + len(words.intersection(
+            re.findall(r'\w+', family['description'].lower())))
 
-    # One constrained choice per headline keeps all three directions distinct.
-    remaining = ids.copy()
-    response = []
-    readable = [k for k in ids if catalog[k]['classification'].lower() not in ('script','display')]
+    remaining = sorted(ids, key=score, reverse=True)
+    readable = [k for k in ids if 'text' in catalog[k]['tags']]
+    if len(readable)<2:
+        readable = [k for k in ids if catalog[k]['classification'].lower() not in ('script','display')]
     if len(readable)<2:
         readable = ids
+    response = []
     for _ in range(3):
-        choices = [a+' / '+b for a in remaining for b in readable if a != b]
+        # Favor matches to the brief and use distinct text faces when possible.
+        ranked = [k for k in remaining if score(k)] or remaining
+        used = {b for _,b,_ in response}
+        choices = []
+        for a in ranked:
+            bodies = [b for b in readable if a != b]
+            fresh = [b for b in bodies if b not in used]
+            choices.extend(a+' / '+b for b in fresh or bodies)
+        if args.offline:
+            a,b = choices[0].split(' / ')
+            response.append((a,b,catalog[a]['description']))
+            remaining.remove(a)
+            continue
         fields = dict(pair=dict(type='string', enum=choices), reason=dict(type='string'))
         schema = dict(type='object', properties=fields, required=list(fields))
         task = ("Choose a pair in the form headline ID / body ID for this design brief. "
@@ -45,9 +58,9 @@ def choose(args, catalog):
                            {'Content-Type':'application/json'})
         with http.build_opener(http.ProxyHandler({}), Direct()).open(req, timeout=180) as r:
             item = json.loads(json.load(r)['response'])
-        a, b = item['pair'].split(' / ')
-        if a not in remaining or b not in readable or a == b:
+        if item['pair'] not in choices:
             raise ValueError('Model returned an invalid pair. Retry or use --offline.')
+        a, b = item['pair'].split(' / ')
         remaining.remove(a)
         response.append((a, b, item['reason']))
     return response
