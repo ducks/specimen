@@ -1,0 +1,10 @@
+/target
+/.private
+/specimen.toml
+/dist
+*.sqlite*
+*.ttf
+*.otf
+*.woff*
+!fixtures/v1/*.ttf
+/.private-demo
