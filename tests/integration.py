@@ -243,3 +243,16 @@ with serve():
     report=sheet.read_text()
     assert report.count('data:image/png;base64,')==9 and report.count('license ↗')==6
     assert 'Clay &amp; Co' in report and '/v1/previews/' not in report
+wizard=root/'wizard.toml'
+sp.run([binary,'--config',wizard,'setup'],input='Ink\nhttps://example.com\n\n\nwizard-data\n',text=True,check=True)
+draft=root/'draft.json'
+font='fixtures/v1/DejaVuSans.ttf'
+cli('draft','book','--out',draft,font)
+manifest=json.loads(draft.read_text())
+assert manifest['access']=='disabled' and manifest['name']=='DejaVu Sans'
+cli('import',draft,font,'--yes',fails=True)
+manifest.update(license='DejaVu',license_url='https://example.com/license',provenance='Test fixture')
+draft.write_text(json.dumps(manifest))
+cli('import',draft,font,'--yes')
+cli('admin',stdin='book\nBook face\npublic\nv2\nyes\n')
+assert 'book/style-1' in cli('doctor')

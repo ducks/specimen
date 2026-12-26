@@ -14,3 +14,13 @@
 !web/style.css
 !examples/
 !examples/foundry.toml
+!examples/seed.sh
+!examples/demo.sh
+!fixtures/
+!fixtures/v1/
+fixtures/v1/*
+!fixtures/v1/DejaVu*.ttf
+!fixtures/v1/LICENSE
+!fixtures/v1/mono.json
+!fixtures/v1/serif.json
+!fixtures/v1/sans.json

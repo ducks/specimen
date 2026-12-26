@@ -36,7 +36,7 @@ pub fn origin(s: &str) -> Result<()> {
     );
     Ok(())
 }
-fn link(s: &str) -> bool {
+pub(crate) fn link(s: &str) -> bool {
     url::Url::parse(s).is_ok_and(|u| {
         u.scheme() == "https" && u.has_host() && u.username().is_empty() && u.password().is_none()
     })
@@ -51,7 +51,7 @@ pub fn token() -> String {
 fn hash(data: &[u8]) -> String {
     format!("{:x}", Sha256::digest(data))
 }
-fn regular(path: &Path) -> Result<Vec<u8>> {
+pub(crate) fn regular(path: &Path) -> Result<Vec<u8>> {
     let mut file = fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -128,7 +128,7 @@ impl Config {
         c.db()?.execute_batch("CREATE TABLE IF NOT EXISTS families(id TEXT PRIMARY KEY, metadata TEXT NOT NULL, files TEXT NOT NULL);CREATE TABLE IF NOT EXISTS keys(id TEXT PRIMARY KEY,digest TEXT NOT NULL,scope TEXT NOT NULL);")?;
         Ok(c)
     }
-    fn db(&self) -> Result<Connection> {
+    pub(crate) fn db(&self) -> Result<Connection> {
         let path = self.storage.join("catalog.sqlite");
         ensure!(!path.is_symlink());
         let db = Connection::open(path)?;
@@ -255,7 +255,7 @@ impl Config {
         Ok(())
     }
 }
-fn validate(f: &Family, n: usize) -> Result<()> {
+pub(crate) fn validate(f: &Family, n: usize) -> Result<()> {
     ensure!(
         id(&f.id)
             && id(&f.revision)
