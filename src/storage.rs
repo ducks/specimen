@@ -208,7 +208,18 @@ impl Config {
             );
             let bytes = regular(path)?;
             let report = render::run(bytes.clone(), None, self.limits.timeout_ms).await?;
-            println!("{} extracted {}", style.id, String::from_utf8(report)?);
+            let report: serde_json::Value = serde_json::from_slice(&report)?;
+            println!("{} extracted {}", style.id, report);
+            let available: Vec<Axis> = serde_json::from_value(report["axes"].clone())?;
+            for axis in &style.axes {
+                ensure!(
+                    available.iter().any(|actual| actual.tag == axis.tag
+                        && actual.min <= axis.min
+                        && actual.max >= axis.max),
+                    "axis {} is absent or exceeds font bounds",
+                    axis.tag
+                );
+            }
             files.push(hash(&bytes));
         }
         println!(
@@ -263,11 +274,30 @@ fn validate(f: &Family, n: usize) -> Result<()> {
         ensure!(
             id(&s.id)
                 && !s.name.trim().is_empty()
-                && s.axes.is_empty()
-                && s.instances.is_empty()
+                && s.axes.len() <= 32
+                && s.instances.len() <= 128
                 && !f.styles[..i].iter().any(|t| t.id == s.id),
-            "expected unique static styles"
-        )
+            "expected unique styles"
+        );
+        for (j, a) in s.axes.iter().enumerate() {
+            ensure!(
+                a.tag.len() == 4
+                    && a.tag.bytes().all(|b| b.is_ascii_alphanumeric())
+                    && a.min < a.max
+                    && (a.min..=a.max).contains(&a.default)
+                    && !s.axes[..j].iter().any(|prev| prev.tag == a.tag),
+                "invalid axis policy"
+            );
+        }
+        for (j, inst) in s.instances.iter().enumerate() {
+            ensure!(
+                !inst.name.trim().is_empty()
+                    && !inst.axes.is_empty()
+                    && !s.instances[..j].iter().any(|prev| prev.name == inst.name)
+                    && s.resolve_axes(&inst.axes).is_ok(),
+                "invalid instance"
+            );
+        }
     }
     Ok(())
 }

@@ -12,3 +12,4 @@ seed "$d/mono.json" "$d/DejaVuSansMono.ttf"
 for family in abrilfatface bebasneue bungee cardo dmserifdisplay pacifico spacemono; do
   seed "$d/gallery/$family/family.json" "$d/gallery/$family/face.ttf"
 done
+seed "$d/flex/family.json" "$d/flex/face.ttf"

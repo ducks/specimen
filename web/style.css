@@ -51,3 +51,6 @@ textarea{font-size:1.4rem;resize:vertical}
 .layouts button:hover{border-color:var(--lime)}
 @media(min-width:900px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:899px){.intro{display:block}.intro p{max-width:55ch}}
+.axes:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:1rem;margin-top:1rem}
+.axes input[type=range]{accent-color:var(--lime);padding:0;margin:0;cursor:ew-resize}
+.axes output{float:right;font-variant-numeric:tabular-nums;color:var(--lime)}

@@ -23,8 +23,8 @@ SQLite stores reviewed family documents, access settings, private content addres
 
 Area | Checked locally on x86-64 Linux | Limit
 ---|---|---
-Import | DejaVu Sans regular/bold, Sans Mono regular, Serif regular/italic, dry run and symlink denial | Static TrueType fixtures. Static OTTO outlines accepted by parser but CFF rendering unverified. Collections and variable faces rejected
-Rendering | Latin ligatures toggled, café, Arabic joining and RTL cluster order, missing glyph warning, PNG dimensions, golden images | Explicit lines, single direction and script per line. No color font support, automatic fallback, axes, WebP, vector export or extraction APIs
+Import | DejaVu Sans regular/bold, Sans Mono regular, Serif regular/italic, dry run and symlink denial | Static TrueType fixtures. Static OTTO outlines accepted by parser but CFF rendering unverified. Collections rejected. Roboto Flex exercises variable faces and restricted ranges
+Rendering | Latin ligatures toggled, café, Arabic joining and RTL cluster order, missing glyph warning, PNG dimensions, golden images | Explicit lines, single direction and script per line. No color font support, automatic fallback, WebP, vector export or extraction APIs
 HTTP | Discovery, versions, cursor pages, filtering, quotas, expiry, timeout, invalid requests, hidden and catalog-only records, scoped authentication, revocation, path scans | Process-local rates and FIFO. Restart on metadata changes. No distributed cache
 Clients | CLI PNG round trip, stdio MCP tool listing and compare with invalid tool/path rejection, headless Chromium catalog and comparison images | No external MCP host interoperability test. Browser forms need JS. Protected rendering uses the CLI or API
 Tooling | Rust 1.100.1, locked debug and release builds, Make checks, Nix syntax | Container daemon unavailable locally. Nix shell and remote CI unverified

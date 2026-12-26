@@ -212,3 +212,25 @@ with serve():
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         times=sorted(pool.map(measure,range(20)))
     print(f'20 POSTs, concurrency 2, 1000x300: {20/(time.monotonic()-start):.2f} proofs/s, median {statistics.median(times):.1f} ms, p95 {times[18]:.1f} ms')
+
+flex='fixtures/v1/flex/'
+record=json.loads(Path(flex+'family.json').read_text())
+record['styles'][0]['axes'][0]['max']=9999
+(root/'bad.json').write_text(json.dumps(record))
+cli('import',root/'bad.json',flex+'face.ttf','--dry-run',fails=True)
+with serve():
+    style=req('/v1/families/roboto-flex/styles')[0]
+    assert 'GRAD' in req('/v1/capabilities')['axes']
+    def variable(axes,status=201):
+        return post(dict(preview,family_id='roboto-flex',style_id='variable',text='Office',axes=axes),status)
+    assert variable({'XTRA':400},422)['code']=='unsupported_axis'
+    assert variable({'wght':950},422)['code']=='axis_out_of_range'
+    def image_for(axes):
+        proof=variable(axes)
+        assert proof['axes']['wght']==axes.get('wght',400)
+        return req('/v1/previews/'+proof['preview_id'])
+    default=image_for({})
+    for tag,value in [('wght',800),('wdth',60),('opsz',80),('GRAD',100),('slnt',-9)]:
+        assert image_for({tag:value})!=default
+    assert image_for(style['instances'][0]['axes'])!=default
+print('variable axes, bounds, named instances, proof changes passed')
