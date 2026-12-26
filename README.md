@@ -3,6 +3,7 @@
 A foundry can publish a searchable type catalog and let a designer compare custom text without sending font files to the browser. Each installation controls metadata, private files, rendering and links to its own licensing flow. This repository proposes protocol 20261226 and implements it on Linux.
 
 The gallery includes unmodified Google Fonts files under the SIL Open Font License. Each directory under fixtures/v1/gallery contains a license notice and provenance. Set pairs in your TOML to a list of [headline, companion] family IDs. Only public pairs appear.
+Try the [MCP pairing demo](docs/pairings.md) to compare three type directions for a real brief.
 
 ## Run a foundry
 

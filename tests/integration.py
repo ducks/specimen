@@ -236,3 +236,10 @@ with serve():
         assert image_for({tag:value})!=default
     assert image_for(style['instances'][0]['axes'])!=default
 print('variable axes, bounds, named instances, proof changes passed')
+with serve():
+    sheet=root/'pairs.html'
+    sp.run(['python3','examples/pairings.py','--binary',binary,'--foundry',origin,
+            '--offline','--name','Clay & Co','--out',sheet],check=True,timeout=30)
+    report=sheet.read_text()
+    assert report.count('data:image/png;base64,')==9 and report.count('license ↗')==6
+    assert 'Clay &amp; Co' in report and '/v1/previews/' not in report
