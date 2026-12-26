@@ -1,0 +1,44 @@
+{
+  "id": "serif",
+  "name": "DejaVu Serif",
+  "classification": "Serif",
+  "description": "A sturdy bracketed serif with a contrasting italic for expressive text.",
+  "tags": [
+    "text",
+    "serif"
+  ],
+  "credits": [
+    "DejaVu project contributors",
+    "Bitstream Vera"
+  ],
+  "provenance": "https://dejavu-fonts.github.io/",
+  "scripts": [
+    "Latn",
+    "Grek",
+    "Cyrl"
+  ],
+  "languages": [
+    "en",
+    "fr",
+    "el",
+    "ru"
+  ],
+  "coverage": "Selected scripts, not exhaustive",
+  "license": "Bitstream Vera and Arev terms, DejaVu changes public domain",
+  "license_url": "https://dejavu-fonts.github.io/License.html",
+  "specimen_url": "https://dejavu-fonts.github.io/",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "version": "2.37"
+    },
+    {
+      "id": "italic",
+      "name": "Italic",
+      "version": "2.37"
+    }
+  ]
+}

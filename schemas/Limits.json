@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Limits",
+  "type": "object",
+  "properties": {
+    "cache_bytes": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "characters": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "distinct": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "height": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "jobs": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0
+    },
+    "per_minute": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "pixels": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "size": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "timeout_ms": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "boolean"
+    },
+    "watermark": {
+      "type": "string"
+    },
+    "width": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "characters",
+    "distinct",
+    "size",
+    "width",
+    "height",
+    "pixels",
+    "features",
+    "per_minute",
+    "jobs",
+    "timeout_ms",
+    "ttl_seconds",
+    "cache_bytes",
+    "warnings",
+    "watermark"
+  ]
+}

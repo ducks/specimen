@@ -1,0 +1,150 @@
+openapi: 3.1.0
+info:
+  title: Specimen
+  version: '20261226'
+paths:
+  /.well-known/specimen.json:
+    get:
+      summary: Discover identity, API base, policy and limits
+      responses:
+        '200': { $ref: '#/components/responses/Record' }
+  /v1/foundry:
+    get:
+      summary: Get foundry metadata
+      responses:
+        '200': { $ref: '#/components/responses/Record' }
+  /v1/capabilities:
+    get:
+      summary: Get formats, authentication, available controls and limits
+      responses:
+        '200':
+          description: Active policy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      limits: { $ref: './Limits.json' }
+  /v1/families:
+    get:
+      summary: Search the visible catalog
+      parameters:
+        - { name: query, in: query, schema: { type: string } }
+        - { name: classification, in: query, schema: { type: string } }
+        - { name: supports, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 25, default: 20 } }
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      next_cursor: { type: [string, 'null'] }
+                      items: { type: array, items: { $ref: './Family.json' } }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/families/{family_id}:
+    parameters:
+      - $ref: '#/components/parameters/Family'
+    get:
+      summary: Get family details
+      responses:
+        '200':
+          description: Public metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: './Family.json' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/families/{family_id}/styles:
+    parameters:
+      - $ref: '#/components/parameters/Family'
+    get:
+      summary: Get styles in manifest order
+      responses:
+        '200':
+          description: Style list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: './Family.json#/$defs/Style' } }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/previews:
+    post:
+      summary: Render a bounded temporary proof
+      security:
+        - {}
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './Preview.json' }
+      responses:
+        '201':
+          description: Private capability link
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: './Proof.json' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/previews/{preview_id}:
+    get:
+      summary: Redeem an unexpired proof capability
+      parameters:
+        - { name: preview_id, in: path, required: true, schema: { type: string, pattern: '^[a-f0-9]{64}$' } }
+      responses:
+        '200':
+          description: Raster image
+          content:
+            image/png: {}
+        default: { $ref: '#/components/responses/Error' }
+  /healthz:
+    get:
+      summary: Liveness
+      responses:
+        '200': { $ref: '#/components/responses/Record' }
+  /readyz:
+    get:
+      summary: Startup catalog validated
+      responses:
+        '200': { $ref: '#/components/responses/Record' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    Family: { name: family_id, in: path, required: true, schema: { type: string } }
+  responses:
+    Record:
+      description: Public record
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { type: object }
+    Error:
+      description: Rejected request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                properties:
+                  code: { type: string }

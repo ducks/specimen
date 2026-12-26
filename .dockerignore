@@ -1,0 +1,16 @@
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!src/*.rs
+!schemas/
+!schemas/openapi.yaml
+!web/
+!schemas/
+!schemas/openapi.yaml
+!web/app.js
+!schemas/
+!schemas/openapi.yaml
+!web/style.css
+!examples/
+!examples/foundry.toml

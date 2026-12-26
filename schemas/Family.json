@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Family",
+  "type": "object",
+  "properties": {
+    "access": {
+      "$ref": "#/$defs/Access"
+    },
+    "classification": {
+      "type": "string"
+    },
+    "coverage": {
+      "type": "string"
+    },
+    "credits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "description": {
+      "type": "string"
+    },
+    "design_date": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "license": {
+      "type": "string"
+    },
+    "license_url": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "provenance": {
+      "type": "string"
+    },
+    "purchase_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "scripts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "specimen_url": {
+      "type": "string"
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Style"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "classification",
+    "description",
+    "tags",
+    "credits",
+    "provenance",
+    "scripts",
+    "languages",
+    "coverage",
+    "license",
+    "license_url",
+    "specimen_url",
+    "access",
+    "revision",
+    "styles"
+  ],
+  "$defs": {
+    "Access": {
+      "type": "string",
+      "enum": [
+        "public",
+        "authenticated",
+        "catalog",
+        "disabled"
+      ]
+    },
+    "Axis": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "type": "number",
+          "format": "float"
+        },
+        "max": {
+          "type": "number",
+          "format": "float"
+        },
+        "min": {
+          "type": "number",
+          "format": "float"
+        },
+        "tag": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tag",
+        "min",
+        "default",
+        "max"
+      ]
+    },
+    "Instance": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "format": "float"
+          }
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "axes"
+      ]
+    },
+    "Style": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Axis"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "instances": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Instance"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "version"
+      ]
+    }
+  }
+}
