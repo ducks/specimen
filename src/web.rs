@@ -19,7 +19,7 @@ pub fn page(c: &Config, cat: &Catalog, detail: Option<&Family>) -> String {
             &f.name,
             html! {
             div.kicker{a href="/"{"← Catalog"}" / "(f.classification)}
-            h1{(f.name)}p{(f.description)}
+            h1{(f.name)}p{(f.description)}(pairing(c,cat,f))
             @if f.access==Access::Public{(editor(c,cat,Some(f)))}@else{(restricted(f))}
             section.meta{h2{"Family notes"}p{(f.credits.join(", "))" · "(f.license)}p{(f.scripts.join(" / "))" · "(f.languages.join(", "))" · "(f.coverage)}p{(f.styles.iter().map(|s|s.name.clone()).collect::<Vec<_>>().join(" · "))}div.links{(links(f))}}
             },
@@ -32,20 +32,34 @@ pub fn page(c: &Config, cat: &Catalog, detail: Option<&Family>) -> String {
         "Catalog",
         html! {
         div.kicker{(c.name)" / "(cat.len())" families"}
-        h1{"Type catalog"}
+        div.intro{h1{"Type in " em{"context."}}
+        p{"Try your own words in every face. Compare layouts, then use the " a href="/docs"{"API"} " to render the same proofs in your tools. Font files stay with the foundry."}}
         form #filter{label{span.sr{"Search families"}input type="search" placeholder="Search families…" name="query";}label{span.sr{"Classification"}select name="classification"{option value=""{"All classifications"}@for k in classes{option{(k)}}}}button{"Search"}}
         div #cards{@for (i,(f,_)) in cat.values().enumerate(){
         article data-id=(f.id){
         div.row{a.name href=(format!("/family/{}",f.id)){(f.name)" ↗"}span{(f.classification)" · "(f.styles.len())@if f.styles.len()==1{" style"}@else{" styles"}}}
         @if f.access==Access::Public{
-        a.sample href=(format!("/family/{}",f.id)) data-style=(f.styles[0].id) data-text=(["01:24:36","Amplitude","Editorial"][i%3]){span role="status"{"Rendering…"}}
+        a.sample href=(format!("/family/{}",f.id)) data-style=(f.styles[0].id) data-text=(["Edition","NIGHT SHIFT","ARCADE","Field notes","Forma","01:24:36","Sunday","Modular","Chapter II","Orbit"][i%10]){span role="status"{"Rendering…"}}
         }@else{(restricted(f))}
-        div.row.small{span{(f.credits.join(" · "))}a href=(f.license_url){"License ↗"}}
+        div.row.small{(pairing(c,cat,f))span{(f.credits.join(" · "))}a href=(f.license_url){"License ↗"}}
         }
         }}
         p #empty hidden[!cat.is_empty()]{"No matching families."}
         },
     )
+}
+fn pairing(c: &Config, cat: &Catalog, f: &Family) -> Markup {
+    html! {
+        @for pair in &c.pairs {
+            @if let Some(i)=pair.iter().position(|id|id==&f.id) {
+                @if let Some((other,_))=cat.get(&pair[1-i]) {
+                    @if other.access==Access::Public && f.access==Access::Public {
+                        a.pair href=(format!("/compare?left={}&right={}",f.id,other.id)){"Pair with "(other.name)" →"}
+                    }
+                }
+            }
+        }
+    }
 }
 fn restricted(f: &Family) -> Markup {
     html! {p{@if f.access==Access::Authenticated{"A scoped API key is required. Use the CLI to preview."}@else{"Catalog only · Previews disabled."}}}
@@ -60,6 +74,7 @@ pub fn compare(c: &Config, cat: &Catalog) -> String {
 fn editor(c: &Config, cat: &Catalog, detail: Option<&Family>) -> Markup {
     let l = &c.limits;
     html! {form #editor method="post" action="/v1/previews"{
+    div.settings.layouts{@for layout in ["Editorial","Branding","Poster","Interface"]{button type="button" data-layout=(layout){(layout)}}}
     label{"Sample text" textarea name="text" rows="2" required maxlength=(l.characters){"A little type goes a long way."}}
     div.settings{
     label{"Size (px)" input type="number" name="size_px" min="8" max=(l.size) value=(48.min(l.size));}
