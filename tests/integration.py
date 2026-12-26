@@ -211,3 +211,11 @@ with serve():
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         times=sorted(pool.map(measure,range(20)))
     print(f'20 POSTs, concurrency 2, 1000x300: {20/(time.monotonic()-start):.2f} proofs/s, median {statistics.median(times):.1f} ms, p95 {times[18]:.1f} ms')
+
+with serve():
+    sheet=root/'pairs.html'
+    sp.run(['python3','examples/pairings.py','--binary',binary,'--foundry',origin,
+            '--offline','--name','Clay & Co','--out',sheet],check=True,timeout=30)
+    report=sheet.read_text()
+    assert report.count('data:image/png;base64,')==9 and report.count('license ↗')==6
+    assert 'Clay &amp; Co' in report and '/v1/previews/' not in report
