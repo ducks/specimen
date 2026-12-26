@@ -1,0 +1,34 @@
+{
+  "id": "dmserifdisplay",
+  "name": "DM Serif Display",
+  "classification": "Serif",
+  "tags": [
+    "branding",
+    "contemporary",
+    "tactile"
+  ],
+  "description": "Rounded terminals and high contrast give short names a sculptural shape.",
+  "credits": [
+    "Colophon Foundry"
+  ],
+  "provenance": "https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/dmserifdisplay",
+  "scripts": [
+    "Latn"
+  ],
+  "languages": [
+    "en"
+  ],
+  "coverage": "Latin sample",
+  "license": "SIL Open Font License 1.1",
+  "license_url": "https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/dmserifdisplay/OFL.txt",
+  "specimen_url": "https://fonts.google.com/specimen/DM+Serif+Display",
+  "access": "public",
+  "revision": "v1",
+  "styles": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "version": "Version 5.200; ttfautohint (v1.8.3)"
+    }
+  ]
+}

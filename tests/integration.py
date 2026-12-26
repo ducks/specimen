@@ -99,6 +99,7 @@ with serve():
     assert req('/v1/foundry',headers={'Specimen-Version':discovery['version']})['id']==origin
     req('/v1/foundry',headers={'Specimen-Version':'0.1'},status=400)
     assert b'href="/docs"' in req('/')
+    assert b"/compare?left=cardo" in req("/family/cardo") and b"Editorial" in req("/compare")
     assert b'/v1/previews' in req(discovery['links']['docs'])
     assert b"version: '20261226'" in req(discovery['links']['openapi'])
     for schema in ['Limits','Family','Proof','Preview']:

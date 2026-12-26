@@ -38,12 +38,13 @@ const filter = $('#filter');
 if (filter) {
   const cards = all('article');
   const colors = ['#c9f78e','#ebdeff','#ffc5a5'];
+  let queue=Promise.resolve();
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if(entry.isIntersecting) {
       const el = entry.target, card = el.closest('article');
       observer.unobserve(el);
-      proof(el,{family_id:card.dataset.id, style_id:el.dataset.style,text:el.dataset.text,
-        height_px:226,size_px:144,align:'center',foreground:colors[cards.indexOf(card)%3],background:'#1c1e1c'});
+      queue=queue.then(()=>proof(el,{family_id:card.dataset.id, style_id:el.dataset.style,text:el.dataset.text,
+        height_px:226,size_px:144,align:'center',foreground:colors[cards.indexOf(card)%3],background:'#1c1e1c'}));
     }
   });
   all('.sample').forEach(el => observer.observe(el));
@@ -72,6 +73,26 @@ if (filter) {
 }
 const editor=$('#editor');
 if(editor){
+  const params=new URLSearchParams(location.search);
+  if(location.pathname==='/compare'){
+    all('.face').forEach((face,i)=>{
+      const id=params.get(i?'right':'left');
+      const choice=[...face.options].find(opt=>opt.value.split('/')[0]===id);
+      if(choice)face.value=choice.value;
+    });
+  }
+  const layouts={
+    Editorial:['A walk along the coast\nAt low tide the path opens onto a shelf\nof dark stone, worn smooth by the sea.',42,0,1.35,'left','#221c19','#f5ecdb'],
+    Branding:['Forma Studio',108,1,1,'center','#e6efd5','#163e34'],
+    Poster:['NIGHT SHIFT\nOPEN 24H',100,4,1,'center','#191716','#ff684b'],
+    Interface:['Workspace     /     Settings\nNotifications                          On\nSave changes',36,0,1.65,'left','#e8eaff','#232a42']
+  };
+  for(const button of all('[data-layout]'))button.onclick=()=>{
+    const fields=['text','size_px','tracking','line_height','align','foreground','background'];
+    layouts[button.dataset.layout].forEach((value,i)=>editor.elements[fields[i]].value=value);
+    editor.elements.size_px.value=Math.min(editor.elements.size_px.value,editor.elements.size_px.max);
+    render();
+  };
   async function render(){
     const settings=Object.fromEntries(new FormData(editor));
     for(const k of ['size_px','line_height','tracking'])settings[k]=Number(settings[k]);

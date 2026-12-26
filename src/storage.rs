@@ -18,6 +18,8 @@ pub struct Config {
     pub origin: String,
     pub listen: std::net::SocketAddr,
     pub trusted_proxy: Option<std::net::IpAddr>,
+    #[serde(default)]
+    pub pairs: Vec<[String; 2]>,
     pub name: String,
     pub website: String,
     pub storage: PathBuf,

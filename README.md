@@ -2,6 +2,8 @@
 
 A foundry can publish a searchable type catalog and let a designer compare custom text without sending font files to the browser. Each installation controls metadata, private files, rendering and links to its own licensing flow. This repository proposes protocol 20261226 and implements it on Linux.
 
+The gallery includes unmodified Google Fonts files under the SIL Open Font License. Each directory under fixtures/v1/gallery contains a license notice and provenance. Set pairs in your TOML to a list of [headline, companion] family IDs. Only public pairs appear.
+
 ## Run a foundry
 
 Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux seccomp and mounted procfs. The optional development shell is available with `nix develop path:.`. From the repository root run
@@ -10,7 +12,7 @@ Use stable Rust with Cargo, a C compiler, CMake, GNU Make, Python 3, Linux secco
 make dev
 ```
 
-Open http://127.0.0.1:47391 and choose a family or Compare. Open /docs for the live API guide and OpenAPI download. JavaScript enables filtering and proof forms. The server renders HTML and PNGs. Demo startup replaces the three demo records in .private-demo, leaving the separate default specimen.toml untouched. Use the exact configured origin, including the port. Change both origin and listen in .private-demo/specimen.toml if the port is occupied.
+Open http://127.0.0.1:47391 and choose a family or Compare. Open /docs for the live API guide and OpenAPI download. JavaScript enables filtering and proof forms. The server renders HTML and PNGs. Demo startup replaces the demo records in .private-demo, leaving the separate default specimen.toml untouched. Use the exact configured origin, including the port. Change both origin and listen in .private-demo/specimen.toml if the port is occupied.
 
 In another terminal try
 
