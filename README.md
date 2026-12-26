@@ -5,6 +5,7 @@ A foundry can publish a searchable type catalog and let a designer compare custo
 The gallery includes unmodified Google Fonts files under the SIL Open Font License. Each directory under fixtures/v1/gallery contains a license notice and provenance. Set pairs in your TOML to a list of [headline, companion] family IDs. Only public pairs appear.
 Try the [MCP pairing demo](docs/pairings.md) to compare three type directions for a real brief.
 Start a [Compose demo or interactive setup](docs/hosting.md).
+See docs/clients.md for /spec, client examples, the web component and conformance checks.
 
 ## Run a foundry
 

@@ -256,3 +256,13 @@ draft.write_text(json.dumps(manifest))
 cli('import',draft,font,'--yes')
 cli('admin',stdin='book\nBook face\npublic\nv2\nyes\n')
 assert 'book/style-1' in cli('doctor')
+base='embed_origins=["https://shop.example"]\n'+base
+with serve():
+    assert b'playground' in req('/spec') and b'20261226' in req('/spec.md')
+    sp.run(['python3','clients/conformance.py',origin],check=True)
+    headers={'Origin':'https://shop.example'}
+    post(headers=headers)
+    post(headers=headers,key='invalid',status=403)
+    req('/v1/families',headers=headers,status=403)
+    with urllib.request.urlopen(urllib.request.Request(origin+'/v1/previews',method='OPTIONS',headers=headers)) as r:
+        assert r.status==204 and r.headers['Access-Control-Allow-Origin']==headers['Origin']

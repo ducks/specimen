@@ -149,10 +149,39 @@ async fn handle(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     req: Request,
 ) -> Response {
-    let mut r = tokio::time::timeout(Duration::from_secs(9), dispatch(a, peer, req))
-        .await
-        .unwrap_or(Err((408, "timeout")))
-        .unwrap_or_else(error);
+    let embed = req
+        .headers()
+        .get(header::ORIGIN)
+        .filter(|v| {
+            !req.headers().contains_key(header::AUTHORIZATION)
+                && !req.headers().contains_key(header::COOKIE)
+                && a.c.embed_origins.iter().any(|item| *v == item.as_str())
+                && matches!(
+                    req.uri().path().split('/').collect::<Vec<_>>().as_slice(),
+                    ["", "v1", "previews"] | ["", "v1", "previews", _]
+                )
+        })
+        .cloned();
+    let mut r = tokio::time::timeout(
+        Duration::from_secs(9),
+        dispatch(a, peer, req, embed.is_some()),
+    )
+    .await
+    .unwrap_or(Err((408, "timeout")))
+    .unwrap_or_else(error);
+    if let Some(origin) = embed {
+        let h = r.headers_mut();
+        h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+        h.insert(header::VARY, HeaderValue::from_static("Origin"));
+        h.insert(
+            header::ACCESS_CONTROL_ALLOW_METHODS,
+            HeaderValue::from_static("GET, POST"),
+        );
+        h.insert(
+            header::ACCESS_CONTROL_ALLOW_HEADERS,
+            HeaderValue::from_static("Content-Type"),
+        );
+    }
     for (key, value) in [
         ("cache-control", "private, no-store"),
         ("referrer-policy", "no-referrer"),
@@ -174,7 +203,7 @@ fn asset(mime: &'static str, body: impl IntoResponse) -> Reply {
     Ok(([(header::CONTENT_TYPE, mime)], body).into_response())
 }
 const UNKNOWN: Error = (404, "not_found");
-async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request) -> Reply {
+async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request, embed: bool) -> Reply {
     let c = &a.c;
     let path = req.uri().path();
     let headers = req.headers();
@@ -184,13 +213,17 @@ async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request) -> Reply {
     {
         return Err((400, "unsupported_version"));
     }
-    if headers
-        .get(header::ORIGIN)
-        .is_some_and(|v| v != c.origin.as_str())
+    if !embed
+        && headers
+            .get(header::ORIGIN)
+            .is_some_and(|v| v != c.origin.as_str())
     {
         return Err((403, "origin_denied"));
     }
     let ip = client_ip(peer.ip(), c.trusted_proxy, headers);
+    if embed && req.method() == Method::OPTIONS {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
     if req.method() == Method::POST && path == "/v1/previews" {
         // Bound body parsing and key checks even for invalid requests.
         a.guard.lock().unwrap().count(
@@ -242,6 +275,21 @@ async fn dispatch(a: Arc<App>, peer: SocketAddr, req: Request) -> Reply {
             Ok(axum::response::Html(web::page(c, &a.cat, Some(family(k)?))).into_response())
         }
         ["", "compare"] => Ok(axum::response::Html(web::compare(c, &a.cat)).into_response()),
+        ["", "spec"] => Ok(axum::response::Html(web::spec(c, &a.cat)).into_response()),
+        ["", "spec.md"] => asset(
+            "text/plain; charset=utf-8",
+            include_str!("../docs/protocol/20261226.md"),
+        ),
+        ["", "clients", file] => asset(
+            "text/plain; charset=utf-8",
+            match *file {
+                "specimen.py" => include_str!("../clients/specimen.py"),
+                "specimen.ts" => include_str!("../clients/specimen.ts"),
+                "conformance.py" => include_str!("../clients/conformance.py"),
+                "type-specimen.js" => include_str!("../clients/element/index.js"),
+                _ => return Err(UNKNOWN),
+            },
+        ),
         ["", "docs"] => Ok(axum::response::Html(web::docs(c, &a.cat)).into_response()),
         ["", "schemas", "openapi.yaml"] => {
             asset("application/yaml", include_str!("../schemas/openapi.yaml"))

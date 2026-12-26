@@ -188,3 +188,38 @@ if(editor){
   };
   render();
 }
+
+const playground=$('#playground');
+if(playground){
+  const endpoint=$('#endpoint'), example=$('#example'), request=$('#request');
+  const output=$('#response'), result=$('#result');
+  example.onchange=()=>{
+    const [family_id,style_id]=example.value.split('/');
+    request.value=JSON.stringify({family_id,style_id,text:'Good things take time.'},null,2);
+  };
+  example.onchange();
+  endpoint.onchange=()=>$('#payload').hidden=endpoint.value!=='previews';
+  endpoint.onchange();
+  playground.onsubmit=async event=>{
+    event.preventDefault();
+    const button=playground.querySelector('button');
+    button.disabled=true;
+    result.replaceChildren();
+    output.textContent='Sending…';
+    try{
+      const post=endpoint.value==='previews';
+      const response=await fetch('/v1/'+endpoint.value,post?{
+        method:'POST',headers:{'Content-Type':'application/json'},body:request.value
+      }:undefined);
+      const json=await response.json();
+      output.textContent='HTTP '+response.status+'\n'+JSON.stringify(json,null,2);
+      if(response.ok && post){
+        const img=new Image();
+        img.alt='Rendered proof';
+        img.src='/v1/previews/'+json.data.preview_id;
+        result.append(img);
+      }
+    }catch{output.textContent='Could not read the API response.'}
+    finally{button.disabled=false}
+  };
+}

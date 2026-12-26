@@ -15,6 +15,8 @@ use subtle::ConstantTimeEq;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
+    #[serde(default)]
+    pub embed_origins: Vec<String>,
     pub origin: String,
     pub listen: std::net::SocketAddr,
     pub trusted_proxy: Option<std::net::IpAddr>,
@@ -77,6 +79,9 @@ impl Config {
     pub fn load(file: &Path) -> Result<Self> {
         let mut c: Config = toml::from_str(&fs::read_to_string(file)?)?;
         origin(&c.origin)?;
+        for item in &c.embed_origins {
+            origin(item)?;
+        }
         let l = &c.limits;
         ensure!(
             link(&c.website)

@@ -1,0 +1,8 @@
+{
+  "name": "@ducks/type-specimen",
+  "type": "module",
+  "version": "20261226.0.0",
+  "exports": "./index.js",
+  "license": "MIT",
+  "files": ["index.js"]
+}
